@@ -1,3 +1,6 @@
+
+using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -73,10 +76,10 @@ public class CheckoutInput : IValidatableObject
                 .Where(char.IsDigit)
                 .ToArray());
 
-            if (number.Length < 13 || number.Length > 19)
+            if (number.Length != 16)
             {
                 yield return new ValidationResult(
-                    "Enter a valid card number.",
+                    "Card number must contain exactly 16 digits.",
                     new[] { nameof(CardNumber) });
             }
 
@@ -91,9 +94,11 @@ public class CheckoutInput : IValidatableObject
                     new[] { nameof(ExpiryMonth) });
             }
 
+            int year = 0;
+
             bool validYear =
                 Regex.IsMatch(ExpiryYear ?? "", @"^\d{2}$") &&
-                int.TryParse(ExpiryYear, out var year);
+                int.TryParse(ExpiryYear, out year);
 
             if (!validYear)
             {
