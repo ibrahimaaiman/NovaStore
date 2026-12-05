@@ -1,4 +1,3 @@
-
 @model CheckoutInput
 
 @{
@@ -167,7 +166,8 @@
                         Cardholder name
                     </label>
                     <input asp-for="CardholderName"
-                           placeholder="Enter cardholder name" />
+                           placeholder="Enter cardholder name"
+                           autocomplete="off" />
                     <span asp-validation-for="CardholderName"
                           class="field-error"></span>
                 </div>
@@ -177,8 +177,10 @@
                         Card number
                     </label>
                     <input asp-for="CardNumber"
-                           placeholder="Enter card number"
-                           inputmode="numeric" />
+                           placeholder="1234 5678 9012 3456"
+                           inputmode="numeric"
+                           maxlength="19"
+                           autocomplete="off" />
                     <span asp-validation-for="CardNumber"
                           class="field-error"></span>
                 </div>
@@ -186,7 +188,8 @@
                 <div class="field">
                     <label asp-for="ExpiryMonth">Expiry month</label>
                     <input asp-for="ExpiryMonth"
-                           placeholder="MM" maxlength="2"
+                           placeholder="MM"
+                           maxlength="2"
                            inputmode="numeric" />
                     <span asp-validation-for="ExpiryMonth"
                           class="field-error"></span>
@@ -195,7 +198,8 @@
                 <div class="field">
                     <label asp-for="ExpiryYear">Expiry year</label>
                     <input asp-for="ExpiryYear"
-                           placeholder="YY" maxlength="2"
+                           placeholder="YY"
+                           maxlength="2"
                            inputmode="numeric" />
                     <span asp-validation-for="ExpiryYear"
                           class="field-error"></span>
@@ -204,7 +208,8 @@
                 <div class="field">
                     <label asp-for="CVV">CVV</label>
                     <input asp-for="CVV"
-                           placeholder="Enter CVV" maxlength="4"
+                           placeholder="Enter CVV"
+                           maxlength="4"
                            inputmode="numeric" />
                     <span asp-validation-for="CVV"
                           class="field-error"></span>
@@ -309,6 +314,11 @@
     const cardFields = document.getElementById("cardFields");
     const walletFields = document.getElementById("walletFields");
 
+    const cardNumber = document.getElementById("CardNumber");
+    const expiryMonth = document.getElementById("ExpiryMonth");
+    const expiryYear = document.getElementById("ExpiryYear");
+    const cvv = document.getElementById("CVV");
+
     function updatePaymentFields() {
         cardFields.style.display =
             paymentMethod.value === "Card" ? "block" : "none";
@@ -351,6 +361,114 @@
         return true;
     }
 
+    // Allow digits only in numeric fields.
+    [
+        "Phone",
+        "WalletPhone",
+        "ExpiryMonth",
+        "ExpiryYear",
+        "CVV"
+    ].forEach(id => {
+        const input = document.getElementById(id);
+
+        input.addEventListener("input", function () {
+            this.value = this.value.replace(/\D/g, "");
+            clearError(this);
+
+            if (id === "ExpiryMonth" || id === "ExpiryYear") {
+                validateExpiryDate(false);
+            }
+        });
+    });
+
+    // Format card number into groups of four.
+    // Maximum: 16 digits.
+    cardNumber.addEventListener("input", function () {
+        const digits = this.value
+            .replace(/\D/g, "")
+            .slice(0, 16);
+
+        this.value = digits.match(/.{1,4}/g)?.join(" ") || "";
+
+        clearError(this);
+    });
+
+    // Validate card expiry date.
+    function validateExpiryDate(showErrors = false) {
+        const monthValue = expiryMonth.value;
+        const yearValue = expiryYear.value;
+
+        const validMonth =
+            /^(0?[1-9]|1[0-2])$/.test(monthValue);
+
+        const validYear =
+            /^\d{2}$/.test(yearValue);
+
+        if (!validMonth) {
+            if (showErrors || monthValue.length > 0) {
+                showError(
+                    expiryMonth,
+                    "Enter a month between 1 and 12."
+                );
+            } else {
+                clearError(expiryMonth);
+            }
+
+            return false;
+        }
+
+        clearError(expiryMonth);
+
+        if (!validYear) {
+            if (showErrors || yearValue.length > 0) {
+                showError(
+                    expiryYear,
+                    "Enter the year using two digits."
+                );
+            } else {
+                clearError(expiryYear);
+            }
+
+            return false;
+        }
+
+        const currentDate = new Date();
+        const currentYear = currentDate.getFullYear();
+        const currentMonth = currentDate.getMonth() + 1;
+
+        const fullExpiryYear = 2000 + Number(yearValue);
+        const fullExpiryMonth = Number(monthValue);
+
+        if (
+            fullExpiryYear < currentYear ||
+            (
+                fullExpiryYear === currentYear &&
+                fullExpiryMonth < currentMonth
+            )
+        ) {
+            showError(
+                expiryYear,
+                "Card has expired. Please use a valid card."
+            );
+
+            return false;
+        }
+
+        clearError(expiryMonth);
+        clearError(expiryYear);
+
+        return true;
+    }
+
+    expiryMonth.addEventListener("blur", function () {
+        validateExpiryDate(true);
+    });
+
+    expiryYear.addEventListener("blur", function () {
+        validateExpiryDate(true);
+    });
+
+    // Main form validation.
     form.addEventListener("submit", function (event) {
         let valid = true;
 
@@ -358,93 +476,169 @@
         const email = document.getElementById("Email");
         const phone = document.getElementById("Phone");
 
-        valid = checkRequired("FullName", "Please enter your full name.") && valid;
-        valid = checkRequired("Email", "Please enter your email.") && valid;
-        valid = checkRequired("Phone", "Please enter your phone number.") && valid;
-        valid = checkRequired("City", "Please enter your city.") && valid;
-        valid = checkRequired("Address", "Please enter your delivery address.") && valid;
+        valid = checkRequired(
+            "FullName",
+            "Please enter your full name."
+        ) && valid;
 
-        if (name.value.trim() && name.value.trim().length < 2) {
-            showError(name, "Name must be at least 2 characters.");
+        valid = checkRequired(
+            "Email",
+            "Please enter your email."
+        ) && valid;
+
+        valid = checkRequired(
+            "Phone",
+            "Please enter your phone number."
+        ) && valid;
+
+        valid = checkRequired(
+            "City",
+            "Please enter your city."
+        ) && valid;
+
+        valid = checkRequired(
+            "Address",
+            "Please enter your delivery address."
+        ) && valid;
+
+        if (
+            name.value.trim() &&
+            name.value.trim().length < 2
+        ) {
+            showError(
+                name,
+                "Name must be at least 2 characters."
+            );
+
             valid = false;
         }
 
-        if (email.value.trim() &&
-            !/^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/.test(email.value)) {
-            showError(email, "Please enter a valid email address.");
+        if (
+            email.value.trim() &&
+            !/^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/.test(email.value)
+        ) {
+            showError(
+                email,
+                "Please enter a valid email address."
+            );
+
             valid = false;
         }
 
-        if (phone.value.trim() &&
-            !/^01[0125]\d{8}$/.test(phone.value)) {
-            showError(phone, "Enter a valid Egyptian phone number.");
+        if (
+            phone.value.trim() &&
+            !/^01[0125]\d{8}$/.test(phone.value)
+        ) {
+            showError(
+                phone,
+                "Enter a valid Egyptian phone number."
+            );
+
             valid = false;
         }
 
         if (paymentMethod.value === "Card") {
-            const cardholder = document.getElementById("CardholderName");
-            const cardNumber = document.getElementById("CardNumber");
-            const month = document.getElementById("ExpiryMonth");
-            const year = document.getElementById("ExpiryYear");
-            const cvv = document.getElementById("CVV");
+            const cardholder =
+                document.getElementById("CardholderName");
 
-            if (!cardholder.value.trim() ||
-                cardholder.value.trim().length < 2) {
-                showError(cardholder, "Enter the cardholder name.");
+            const digits =
+                cardNumber.value.replace(/\D/g, "");
+
+            if (
+                !cardholder.value.trim() ||
+                cardholder.value.trim().length < 2
+            ) {
+                showError(
+                    cardholder,
+                    "Enter the cardholder name."
+                );
+
                 valid = false;
-            } else clearError(cardholder);
+            } else {
+                clearError(cardholder);
+            }
 
-            const digits = cardNumber.value.replace(/\D/g, "");
+            if (digits.length !== 16) {
+                showError(
+                    cardNumber,
+                    "Card number must contain exactly 16 digits."
+                );
 
-            if (digits.length < 13 || digits.length > 19) {
-                showError(cardNumber, "Enter a valid card number format.");
                 valid = false;
-            } else clearError(cardNumber);
+            } else {
+                clearError(cardNumber);
+            }
 
-            if (!/^(0?[1-9]|1[0-2])$/.test(month.value)) {
-                showError(month, "Enter a month between 1 and 12.");
+            if (!validateExpiryDate(true)) {
                 valid = false;
-            } else clearError(month);
-
-            if (!/^\d{2}$/.test(year.value)) {
-                showError(year, "Enter the year using two digits.");
-                valid = false;
-            } else clearError(year);
+            }
 
             if (!/^\d{3,4}$/.test(cvv.value)) {
-                showError(cvv, "Enter a 3 or 4 digit CVV.");
+                showError(
+                    cvv,
+                    "Enter a 3 or 4 digit CVV."
+                );
+
                 valid = false;
-            } else clearError(cvv);
+            } else {
+                clearError(cvv);
+            }
         }
 
         if (paymentMethod.value === "Wallet") {
-            const provider = document.getElementById("WalletProvider");
-            const walletPhone = document.getElementById("WalletPhone");
+            const provider =
+                document.getElementById("WalletProvider");
+
+            const walletPhone =
+                document.getElementById("WalletPhone");
 
             if (!provider.value) {
-                showError(provider, "Please choose a wallet provider.");
+                showError(
+                    provider,
+                    "Please choose a wallet provider."
+                );
+
                 valid = false;
-            } else clearError(provider);
+            } else {
+                clearError(provider);
+            }
 
             if (!/^01[0125]\d{8}$/.test(walletPhone.value)) {
-                showError(walletPhone, "Enter a valid Egyptian phone number.");
+                showError(
+                    walletPhone,
+                    "Enter a valid Egyptian phone number."
+                );
+
                 valid = false;
-            } else clearError(walletPhone);
+            } else {
+                clearError(walletPhone);
+            }
         }
 
         if (!valid) {
             event.preventDefault();
 
-            const firstError = form.querySelector(".invalid");
+            const firstError =
+                form.querySelector(".invalid");
 
             if (firstError) {
                 firstError.focus();
             }
+        } else if (paymentMethod.value === "Card") {
+            // Remove spaces before sending the card number.
+            cardNumber.value =
+                cardNumber.value.replace(/\s/g, "");
         }
     });
 
+    // Clear errors when users edit other fields.
     form.querySelectorAll("input, select").forEach(input => {
-        input.addEventListener("input", () => clearError(input));
-        input.addEventListener("change", () => clearError(input));
+        if (
+            input.id !== "ExpiryMonth" &&
+            input.id !== "ExpiryYear"
+        ) {
+            input.addEventListener("input", () => clearError(input));
+            input.addEventListener("change", () => clearError(input));
+        }
     });
 </script>
