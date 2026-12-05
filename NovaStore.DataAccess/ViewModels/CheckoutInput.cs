@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace NovaStore.DataAccess.ViewModels;
 
@@ -54,7 +55,8 @@ public class CheckoutInput : IValidatableObject
     [System.Text.Json.Serialization.JsonIgnore]
     public string? WalletPhone { get; set; }
 
-    public IEnumerable<ValidationResult> Validate(ValidationContext context)
+    public IEnumerable<ValidationResult> Validate(
+        ValidationContext context)
     {
         if (PaymentMethod == "Card")
         {
@@ -67,7 +69,9 @@ public class CheckoutInput : IValidatableObject
             }
 
             var number = new string(
-                (CardNumber ?? "").Where(char.IsDigit).ToArray());
+                (CardNumber ?? "")
+                .Where(char.IsDigit)
+                .ToArray());
 
             if (number.Length < 13 || number.Length > 19)
             {
@@ -76,32 +80,43 @@ public class CheckoutInput : IValidatableObject
                     new[] { nameof(CardNumber) });
             }
 
-            if (!int.TryParse(ExpiryMonth, out var month) ||
-                month < 1 || month > 12)
+            bool validMonth =
+                int.TryParse(ExpiryMonth, out var month) &&
+                month >= 1 && month <= 12;
+
+            if (!validMonth)
             {
                 yield return new ValidationResult(
-                    "Enter a valid expiry month.",
+                    "Enter a month between 1 and 12.",
                     new[] { nameof(ExpiryMonth) });
             }
 
-            if (!int.TryParse(ExpiryYear, out var year) ||
-                year < DateTime.UtcNow.Year % 100)
+            bool validYear =
+                Regex.IsMatch(ExpiryYear ?? "", @"^\d{2}$") &&
+                int.TryParse(ExpiryYear, out var year);
+
+            if (!validYear)
             {
                 yield return new ValidationResult(
-                    "Enter a valid expiry year.",
+                    "Enter the year using two digits.",
                     new[] { nameof(ExpiryYear) });
             }
-            else if (year == DateTime.UtcNow.Year % 100 &&
-                     int.TryParse(ExpiryMonth, out month) &&
-                     month < DateTime.UtcNow.Month)
+            else if (validMonth)
             {
-                yield return new ValidationResult(
-                    "This expiry date has passed.",
-                    new[] { nameof(ExpiryMonth) });
+                int fullYear = 2000 + year;
+                var today = DateTime.Today;
+
+                if (fullYear < today.Year ||
+                    (fullYear == today.Year &&
+                     month < today.Month))
+                {
+                    yield return new ValidationResult(
+                        "Card has expired. Please use a valid card.",
+                        new[] { nameof(ExpiryYear) });
+                }
             }
 
-            if (!System.Text.RegularExpressions.Regex.IsMatch(
-                CVV ?? "", @"^\d{3,4}$"))
+            if (!Regex.IsMatch(CVV ?? "", @"^\d{3,4}$"))
             {
                 yield return new ValidationResult(
                     "Enter a valid CVV format.",
@@ -110,15 +125,20 @@ public class CheckoutInput : IValidatableObject
         }
         else if (PaymentMethod == "Wallet")
         {
-            if (!new[] { "Vodafone Cash", "Orange Cash",
-                "Etisalat Cash", "WE Pay" }.Contains(WalletProvider))
+            if (!new[]
+                {
+                    "Vodafone Cash",
+                    "Orange Cash",
+                    "Etisalat Cash",
+                    "WE Pay"
+                }.Contains(WalletProvider))
             {
                 yield return new ValidationResult(
                     "Please choose a wallet provider.",
                     new[] { nameof(WalletProvider) });
             }
 
-            if (!System.Text.RegularExpressions.Regex.IsMatch(
+            if (!Regex.IsMatch(
                 WalletPhone ?? "", @"^01[0125]\d{8}$"))
             {
                 yield return new ValidationResult(
