@@ -918,6 +918,13 @@ const applyLanguage = (language) => {
             element.placeholder = dictionary[key];
         }
     });
+    document.querySelectorAll('[data-i18n-label]').forEach((element) => {
+    const key = element.dataset.i18nLabel;
+
+    if (dictionary[key] !== undefined) {
+        element.setAttribute('label', dictionary[key]);
+    }
+});
 
     document.querySelectorAll('[data-i18n-title]').forEach((element) => {
         const key = element.dataset.i18nTitle;
