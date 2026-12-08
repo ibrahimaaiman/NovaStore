@@ -1568,3 +1568,17 @@ html[dir="rtl"] .announcement-track {
         font-size: 34px;
     }
 }
+/* Reduce all main page headings */
+
+.hero h1,
+.page-banner h1,
+.detail-info h1,
+.account-card h1,
+.orders-page h1,
+.admin-page h1,
+.admin-edit h1,
+.admin-login h1,
+.success h1 {
+    font-size: clamp(32px, 3.5vw, 48px) !important;
+    line-height: 1.1;
+}
