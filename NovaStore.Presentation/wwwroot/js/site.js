@@ -1,3 +1,4 @@
+
 // ========================================
 // NOVASTORE - LANGUAGE & THEME SETTINGS
 // ========================================
@@ -309,6 +310,13 @@ governorateMatrouh: "Matrouh",
         productAction: "Add a",
         addProductAction: "Add a",
         editProductAction: "Edit",
+        outOfStockLabel: "out of stock",
+        newOrdersLabel: "new orders",
+        completedRevenueNote: "Excluding cancelled orders",
+        autoNewBadgeNote: "Newly added products automatically receive the <strong>NEW</strong> badge.",
+        productImage: "Product image",
+        purchasedItems: "Purchased items",
+        noItemsRecorded: "No line items recorded",
 
         // Admin product form
         chooseCategory: "Choose a category",
@@ -650,6 +658,13 @@ governorateMatrouh: "مطروح",
         productAction: "إضافة",
         addProductAction: "إضافة",
         editProductAction: "تعديل",
+        outOfStockLabel: "نفد من المخزون",
+        newOrdersLabel: "طلبات جديدة",
+        completedRevenueNote: "باستثناء الطلبات الملغاة",
+        autoNewBadgeNote: "المنتجات المضافة حديثًا تحصل تلقائيًا على شارة <strong>NEW</strong>.",
+        productImage: "صورة المنتج",
+        purchasedItems: "المنتجات المشتراة",
+        noItemsRecorded: "لا توجد أصناف مسجلة",
 
         // Admin product form
         chooseCategory: "اختر قسمًا",
@@ -899,7 +914,7 @@ const applyLanguage = (language) => {
 
         if (dictionary[key] !== undefined) {
             // Keep the NEW / DROP text on two lines.
-            if (key === 'newDrop') {
+            if (key === 'newDrop' || key === 'autoNewBadgeNote') {
                 element.innerHTML = dictionary[key];
             } else {
                 updateTranslatedText(element, dictionary[key]);
@@ -1440,3 +1455,33 @@ function changeQuantity(amount) {
         Math.max(min, current + amount)
     );
 }
+
+// ========================================
+// ADMIN QUICK PANELS TOGGLE
+// ========================================
+
+document.querySelectorAll('[data-toggle-panel]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+        const targetId = btn.dataset.togglePanel;
+        const targetPanel = document.getElementById(targetId);
+        if (!targetPanel) return;
+
+        document.querySelectorAll('.admin-quick-panel').forEach((panel) => {
+            if (panel.id !== targetId) {
+                panel.hidden = true;
+            }
+        });
+
+        targetPanel.hidden = !targetPanel.hidden;
+        if (!targetPanel.hidden) {
+            targetPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    });
+});
+
+document.querySelectorAll('[data-close-panel]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+        const targetPanel = document.getElementById(btn.dataset.closePanel);
+        if (targetPanel) targetPanel.hidden = true;
+    });
+});
