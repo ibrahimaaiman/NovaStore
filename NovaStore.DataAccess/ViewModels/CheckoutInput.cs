@@ -8,45 +8,11 @@ namespace NovaStore.DataAccess.ViewModels;
 
 public class CheckoutInput : IValidatableObject
 {
-    private static readonly HashSet<string> AllowedGovernorates =
-        new(StringComparer.Ordinal)
-        {
-            "Cairo",
-            "Giza",
-            "Qalyubia",
-            "Alexandria",
-            "Beheira",
-            "Kafr El Sheikh",
-            "Gharbia",
-            "Monufia",
-            "Dakahlia",
-            "Damietta",
-            "Sharqia",
-            "Port Said",
-            "Ismailia",
-            "Suez",
-            "North Sinai",
-            "South Sinai",
-            "Red Sea",
-            "Matrouh",
-            "Fayoum",
-            "Beni Suef",
-            "Minya",
-            "Assiut",
-            "Sohag",
-            "Qena",
-            "Luxor",
-            "Aswan",
-            "New Valley"
-        };
-
     [Required(ErrorMessage = "Please enter your full name.")]
     [StringLength(80, MinimumLength = 2,
         ErrorMessage = "Name must be between 2 and 80 characters.")]
     public string FullName { get; set; } = "";
 
-    [Required(ErrorMessage = "Please enter your email.")]
-    [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
     [StringLength(150)]
     public string Email { get; set; } = "";
 
@@ -55,14 +21,12 @@ public class CheckoutInput : IValidatableObject
         ErrorMessage = "Enter a valid Egyptian phone number.")]
     public string Phone { get; set; } = "";
 
-    [Required(ErrorMessage = "Please select your governorate.")]
     public string Governorate { get; set; } = "";
 
     [Required(ErrorMessage = "Please enter your delivery address.")]
     [StringLength(300)]
     public string Address { get; set; } = "";
 
-    [Required(ErrorMessage = "Please enter your city.")]
     [StringLength(80)]
     public string City { get; set; } = "";
 
@@ -95,14 +59,6 @@ public class CheckoutInput : IValidatableObject
     public IEnumerable<ValidationResult> Validate(
         ValidationContext context)
     {
-        if (string.IsNullOrWhiteSpace(Governorate) ||
-            !AllowedGovernorates.Contains(Governorate))
-        {
-            yield return new ValidationResult(
-                "Please select a valid governorate.",
-                new[] { nameof(Governorate) });
-        }
-
         if (PaymentMethod == "Card")
         {
             if (string.IsNullOrWhiteSpace(CardholderName) ||

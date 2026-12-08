@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using NovaStore.BusinessLogic.Services;
 using NovaStore.DataAccess.Models;
@@ -6,18 +7,21 @@ using NovaStore.DataAccess.ViewModels;
 
 namespace NovaStore.Presentation.Controllers;
 
+[Authorize(Roles = "User,Admin")]
 public class CheckoutController : Controller
 {
     private readonly IStoreService _store;
     private readonly PaymentService _paymentService;
+    private readonly IUserService _users;
 
-    public CheckoutController(IStoreService store, PaymentService paymentService)
+    public CheckoutController(IStoreService store, PaymentService paymentService, IUserService users)
     {
         _store = store;
         _paymentService = paymentService;
+        _users = users;
     }
 
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
         var lines = CurrentLines();
 
@@ -26,12 +30,22 @@ public class CheckoutController : Controller
 
         ViewBag.Lines = lines;
 
-        return View(new CheckoutInput());
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var user = string.IsNullOrWhiteSpace(userId) ? null : await _users.FindById(userId);
+        if (user is null)
+            return Challenge();
+
+        return View(new CheckoutInput
+        {
+            FullName = user.FullName,
+            Phone = user.PhoneNumber ?? "",
+            Address = user.Address ?? ""
+        });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Index(CheckoutInput input)
+    public async Task<IActionResult> Index(CheckoutInput input)
     {
         var lines = CurrentLines();
 
@@ -65,9 +79,12 @@ public class CheckoutController : Controller
 
         var sub = lines.Sum(x => x.Total);
 
-        var shipping = sub >= 1500
-            ? 0m
-            : GetShippingRate(input.Governorate);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var user = string.IsNullOrWhiteSpace(userId) ? null : await _users.FindById(userId);
+        if (user is null)
+            return Challenge();
+
+        var shipping = sub >= 1500 ? 0m : 80m;
 
         var order = new Order
         {
@@ -75,8 +92,16 @@ public class CheckoutController : Controller
                  DateTime.UtcNow.ToString("yyyyMMdd") +
                  "-" +
                  Guid.NewGuid().ToString("N")[..6].ToUpperInvariant(),
-            Customer = input,
-            CustomerId = User.FindFirstValue(ClaimTypes.NameIdentifier),
+            Customer = new CheckoutInput
+            {
+                FullName = input.FullName.Trim(),
+                Email = user.Email ?? "",
+                Phone = input.Phone.Trim(),
+                Address = input.Address.Trim(),
+                PaymentMethod = input.PaymentMethod,
+                WalletProvider = input.PaymentMethod == "Wallet" ? input.WalletProvider : null
+            },
+            CustomerId = user.Id,
             Subtotal = sub,
             Shipping = shipping,
 
@@ -123,26 +148,6 @@ public class CheckoutController : Controller
             _store.SaveCart(customerId, new Cart());
 
         return RedirectToAction("Success", new { id = order.Id });
-    }
-
-    private static decimal GetShippingRate(string governorate)
-    {
-        return governorate switch
-        {
-            "Cairo" or "Giza" or "Qalyubia" => 50m,
-
-            "Fayoum" or
-            "Beni Suef" or
-            "Minya" or
-            "Assiut" or
-            "Sohag" or
-            "Qena" or
-            "Luxor" or
-            "Aswan" or
-            "New Valley" => 70m,
-
-            _ => 80m
-        };
     }
 
     private List<CartDisplay> CurrentLines()

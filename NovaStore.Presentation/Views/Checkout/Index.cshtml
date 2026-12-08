@@ -4,7 +4,7 @@
     ViewData["Title"] = "Checkout";
     var lines = (List<CartDisplay>)ViewBag.Lines;
     var sub = lines.Sum(x => x.Total);
-    var shipping = sub >= 1500 ? 0m : 0m;
+    var shipping = sub >= 1500 ? 0m : 80m;
 }
 
 <style>
@@ -101,15 +101,6 @@
             </div>
 
             <div class="field">
-                <label asp-for="Email" data-i18n="emailAddress">Email address</label>
-                <input asp-for="Email"
-                       type="text"
-                       inputmode="email"
-                       placeholder="you@example.com" />
-                <span asp-validation-for="Email" class="field-error"></span>
-            </div>
-
-            <div class="field">
                 <label asp-for="Phone" data-i18n="phoneNumber">Phone number</label>
                 <input asp-for="Phone"
                        placeholder="01xxxxxxxxx"
@@ -118,82 +109,12 @@
                 <span asp-validation-for="Phone" class="field-error"></span>
             </div>
 
-            <div class="field">
-                <label asp-for="Governorate" data-i18n="governorate">
-                    Governorate
-                </label>
-
-           <select asp-for="Governorate" id="Governorate">
-
-    <option value="" data-i18n="selectGovernorate">
-        Select your governorate
-    </option>
-
-    <optgroup label="50 EGP" data-i18n-label="shippingRate50">
-        <option value="Cairo" data-shipping-rate="50" data-i18n="governorateCairo">Cairo</option>
-        <option value="Giza" data-shipping-rate="50" data-i18n="governorateGiza">Giza</option>
-        <option value="Qalyubia" data-shipping-rate="50" data-i18n="governorateQalyubia">Qalyubia</option>
-    </optgroup>
-
-    <optgroup label="70 EGP" data-i18n-label="shippingRate70">
-        <option value="Fayoum" data-shipping-rate="70" data-i18n="governorateFayoum">Fayoum</option>
-        <option value="Beni Suef" data-shipping-rate="70" data-i18n="governorateBeniSuef">Beni Suef</option>
-        <option value="Minya" data-shipping-rate="70" data-i18n="governorateMinya">Minya</option>
-        <option value="Assiut" data-shipping-rate="70" data-i18n="governorateAssiut">Assiut</option>
-        <option value="Sohag" data-shipping-rate="70" data-i18n="governorateSohag">Sohag</option>
-        <option value="Qena" data-shipping-rate="70" data-i18n="governorateQena">Qena</option>
-        <option value="Luxor" data-shipping-rate="70" data-i18n="governorateLuxor">Luxor</option>
-        <option value="Aswan" data-shipping-rate="70" data-i18n="governorateAswan">Aswan</option>
-        <option value="New Valley" data-shipping-rate="70" data-i18n="governorateNewValley">New Valley</option>
-    </optgroup>
-
-    <optgroup label="80 EGP" data-i18n-label="shippingRate80">
-        <option value="Alexandria" data-shipping-rate="80" data-i18n="governorateAlexandria">Alexandria</option>
-        <option value="Beheira" data-shipping-rate="80" data-i18n="governorateBeheira">Beheira</option>
-        <option value="Kafr El Sheikh" data-shipping-rate="80" data-i18n="governorateKafrElSheikh">Kafr El Sheikh</option>
-        <option value="Gharbia" data-shipping-rate="80" data-i18n="governorateGharbia">Gharbia</option>
-        <option value="Monufia" data-shipping-rate="80" data-i18n="governorateMonufia">Monufia</option>
-        <option value="Dakahlia" data-shipping-rate="80" data-i18n="governorateDakahlia">Dakahlia</option>
-        <option value="Damietta" data-shipping-rate="80" data-i18n="governorateDamietta">Damietta</option>
-        <option value="Sharqia" data-shipping-rate="80" data-i18n="governorateSharqia">Sharqia</option>
-        <option value="Port Said" data-shipping-rate="80" data-i18n="governoratePortSaid">Port Said</option>
-        <option value="Ismailia" data-shipping-rate="80" data-i18n="governorateIsmailia">Ismailia</option>
-        <option value="Suez" data-shipping-rate="80" data-i18n="governorateSuez">Suez</option>
-        <option value="North Sinai" data-shipping-rate="80" data-i18n="governorateNorthSinai">North Sinai</option>
-        <option value="South Sinai" data-shipping-rate="80" data-i18n="governorateSouthSinai">South Sinai</option>
-        <option value="Red Sea" data-shipping-rate="80" data-i18n="governorateRedSea">Red Sea</option>
-        <option value="Matrouh" data-shipping-rate="80" data-i18n="governorateMatrouh">Matrouh</option>
-    </optgroup>
-
-</select>
-
-                <span asp-validation-for="Governorate" class="field-error"></span>
-            </div>
-
-            <div class="field">
-                <label asp-for="City" data-i18n="city">City</label>
-                <input asp-for="City"
-                       placeholder="Your city"
-                       data-i18n-placeholder="yourCity" />
-                <span asp-validation-for="City" class="field-error"></span>
-            </div>
-
             <div class="field wide">
                 <label asp-for="Address" data-i18n="deliveryAddress">Delivery address</label>
                 <input asp-for="Address"
                        placeholder="Street, building, apartment"
                        data-i18n-placeholder="addressPlaceholder" />
                 <span asp-validation-for="Address" class="field-error"></span>
-            </div>
-
-            <div class="field wide">
-                <label asp-for="Notes" data-i18n="orderNotes">
-                    Order notes (optional)
-                </label>
-                <textarea asp-for="Notes"
-                          rows="4"
-                          placeholder="Anything we should know?"
-                          data-i18n-placeholder="orderNotesPlaceholder"></textarea>
             </div>
 
         </div>
@@ -360,18 +281,14 @@
         <div>
             <span data-i18n="shipping">Shipping</span>
             <b id="shippingDisplay">
-                <span id="chooseGovernorateMessage"
-                      data-i18n="selectGovernorate">
-                    Select governorate
-                </span>
-
-                <span id="shippingAmount" style="display:none;"></span>
-
-                <span id="freeShippingMessage"
-                      data-i18n="free"
-                      style="display:none;">
-                    FREE
-                </span>
+                @if (shipping == 0)
+                {
+                    <span data-i18n="free">FREE</span>
+                }
+                else
+                {
+                    @shipping.ToString("N2") <span data-i18n="currencyLabel">EGP</span>
+                }
             </b>
         </div>
 
@@ -395,15 +312,9 @@
     const cardFields = document.getElementById("cardFields");
     const walletFields = document.getElementById("walletFields");
 
-    const governorateInput = document.getElementById("Governorate");
     const summary = document.getElementById("checkoutSummary");
 
     const subtotal = Number(summary.dataset.subtotal);
-    const shippingAmount = document.getElementById("shippingAmount");
-    const chooseGovernorateMessage =
-        document.getElementById("chooseGovernorateMessage");
-    const freeShippingMessage =
-        document.getElementById("freeShippingMessage");
     const checkoutTotal = document.getElementById("checkoutTotal");
 
     const cardNumberInput = document.getElementById("CardNumber");
@@ -412,46 +323,11 @@
     const expiryYearInput = document.getElementById("ExpiryYear");
     const walletPhoneInput = document.getElementById("WalletPhone");
 
-    function updateShipping() {
-        const selectedOption =
-            governorateInput.options[governorateInput.selectedIndex];
-
-        const rate = Number(selectedOption.dataset.shippingRate);
-        const freeShipping = subtotal >= 1500;
-
-        chooseGovernorateMessage.style.display = "none";
-        shippingAmount.style.display = "none";
-        freeShippingMessage.style.display = "none";
-
-        let shipping = 0;
-
-        if (freeShipping) {
-            freeShippingMessage.style.display = "inline";
-        } else if (governorateInput.value && rate > 0) {
-            shipping = rate;
-           const currency = document.documentElement.lang === "ar"
-    ? "ج.م"
-    : "EGP";
-
-shippingAmount.textContent = rate.toFixed(2) + " " + currency;
-            shippingAmount.style.display = "inline";
-        } else {
-            chooseGovernorateMessage.style.display = "inline";
-        }
-
-        checkoutTotal.textContent =
-            (subtotal + shipping).toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
-    }
-document.addEventListener('nova-language-changed', updateShipping);
-    governorateInput.addEventListener("change", function () {
-        updateShipping();
-        clearError(governorateInput);
-    });
-
-    updateShipping();
+    checkoutTotal.textContent =
+        (subtotal + @shipping.ToString(System.Globalization.CultureInfo.InvariantCulture)).toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
 
     function updatePaymentFields() {
         cardFields.style.display =
@@ -518,24 +394,14 @@ document.addEventListener('nova-language-changed', updateShipping);
         let valid = true;
 
         const name = document.getElementById("FullName");
-        const email = document.getElementById("Email");
         const phone = document.getElementById("Phone");
 
         valid = checkRequired("FullName", "Please enter your full name.") && valid;
-        valid = checkRequired("Email", "Please enter your email.") && valid;
         valid = checkRequired("Phone", "Please enter your phone number.") && valid;
-        valid = checkRequired("Governorate", "Please select your governorate.") && valid;
-        valid = checkRequired("City", "Please enter your city.") && valid;
         valid = checkRequired("Address", "Please enter your delivery address.") && valid;
 
         if (name.value.trim() && name.value.trim().length < 2) {
             showError(name, "Name must be at least 2 characters.");
-            valid = false;
-        }
-
-        if (email.value.trim() &&
-            !/^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/.test(email.value)) {
-            showError(email, "Please enter a valid email address.");
             valid = false;
         }
 
