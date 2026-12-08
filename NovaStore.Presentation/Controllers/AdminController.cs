@@ -8,13 +8,18 @@ namespace NovaStore.Presentation.Controllers;
 [Authorize(Roles = "Admin")]
 public class AdminController : Controller
 {
+    private static readonly string[] AllowedImageExtensions = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
+    private const long MaxImageBytes = 5 * 1024 * 1024; // 5 MB
+
     private readonly IStoreService _store;
     private readonly IUserService _users;
+    private readonly IWebHostEnvironment _env;
 
-    public AdminController(IStoreService store, IUserService users)
+    public AdminController(IStoreService store, IUserService users, IWebHostEnvironment env)
     {
         _store = store;
         _users = users;
+        _env = env;
     }
 
     [AllowAnonymous, HttpGet]
@@ -30,7 +35,10 @@ public class AdminController : Controller
 
     public IActionResult Index()
     {
-        ViewBag.Orders = _store.Orders();
+        ViewBag.Orders = _store.Orders()
+            .OrderByDescending(o => o.CreatedAt)
+            .ToList();
+        ViewBag.Categories = _store.Categories();
         return View(_store.Products());
     }
 
@@ -47,19 +55,75 @@ public class AdminController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public IActionResult Edit(Product product)
+    public async Task<IActionResult> Edit(Product product, IFormFile? imageFile)
     {
+        bool isNewProduct = product.Id == 0;
+        var existing = isNewProduct ? null : _store.Find(product.Id);
+
+        if (imageFile is not null && imageFile.Length > 0)
+        {
+            var ext = Path.GetExtension(imageFile.FileName).ToLowerInvariant();
+            if (!AllowedImageExtensions.Contains(ext))
+            {
+                ModelState.AddModelError("imageFile", "Please upload a valid image (.jpg, .jpeg, .png, .webp, or .gif).");
+            }
+            else if (imageFile.Length > MaxImageBytes)
+            {
+                ModelState.AddModelError("imageFile", "Image size must not exceed 5 MB.");
+            }
+        }
+
         if (!ModelState.IsValid ||
             !_store.Categories().Any(category =>
                 category.Name.Equals(product.Category, StringComparison.OrdinalIgnoreCase)))
         {
             if (ModelState.IsValid)
                 ModelState.AddModelError(nameof(product.Category), "Choose an existing category.");
+
+            if (!isNewProduct && existing is not null)
+                product.Image = existing.Image;
+
             ViewBag.Categories = _store.Categories();
             return View(product);
         }
 
+        if (imageFile is not null && imageFile.Length > 0)
+        {
+            var ext = Path.GetExtension(imageFile.FileName).ToLowerInvariant();
+            var uploadsFolder = Path.Combine(_env.WebRootPath, "images", "products");
+            Directory.CreateDirectory(uploadsFolder);
+
+            var fileName = $"{Guid.NewGuid():N}{ext}";
+            var filePath = Path.Combine(uploadsFolder, fileName);
+
+            await using var stream = new FileStream(filePath, FileMode.Create);
+            await imageFile.CopyToAsync(stream);
+
+            product.Image = $"/images/products/{fileName}";
+        }
+        else if (!isNewProduct && existing is not null)
+        {
+            product.Image = existing.Image;
+        }
+        else if (string.IsNullOrWhiteSpace(product.Image))
+        {
+            product.Image = "/images/placeholder.svg";
+        }
+
+        if (isNewProduct)
+        {
+            product.Badge = "NEW";
+        }
+        else
+        {
+            product.Badge = existing?.Badge ?? "";
+        }
+
         _store.Upsert(product);
+        TempData["Toast"] = isNewProduct
+            ? "Product added successfully with NEW badge."
+            : "Product updated successfully.";
+
         return RedirectToAction(nameof(Index));
     }
 
@@ -67,6 +131,7 @@ public class AdminController : Controller
     public IActionResult Delete(int id)
     {
         _store.Delete(id);
+        TempData["Toast"] = "Product deleted.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -77,10 +142,16 @@ public class AdminController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public IActionResult AddCategory(Category category)
+    public IActionResult AddCategory(Category category, string? returnUrl = null)
     {
         if (!ModelState.IsValid || !_store.AddCategory(category))
             TempData["CategoryError"] = "Enter a valid category name that is not already in use.";
+        else
+            TempData["Toast"] = "Category added successfully.";
+
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return LocalRedirect(returnUrl);
+
         return RedirectToAction(nameof(Categories));
     }
 
@@ -89,6 +160,9 @@ public class AdminController : Controller
     {
         if (!ModelState.IsValid || !_store.UpdateCategory(category))
             TempData["CategoryError"] = "Category could not be updated. Check its name and try again.";
+        else
+            TempData["Toast"] = "Category updated.";
+
         return RedirectToAction(nameof(Categories));
     }
 
@@ -97,6 +171,9 @@ public class AdminController : Controller
     {
         if (!_store.DeleteCategory(id))
             TempData["CategoryError"] = "Move or delete this category's products before deleting the category.";
+        else
+            TempData["Toast"] = "Category deleted.";
+
         return RedirectToAction(nameof(Categories));
     }
 
@@ -104,7 +181,43 @@ public class AdminController : Controller
     public IActionResult Status(string id, string status)
     {
         if (new[] { "New", "Processing", "Shipped", "Delivered", "Cancelled" }.Contains(status))
+        {
             _store.UpdateStatus(id, status);
+
+            var allOrders = _store.Orders();
+            var targetOrder = allOrders.FirstOrDefault(o => o.Id == id);
+            if (targetOrder is not null)
+            {
+                var allProducts = _store.Products();
+                foreach (var orderItem in targetOrder.Items)
+                {
+                    var product = allProducts.FirstOrDefault(p =>
+                        p.Name.Equals(orderItem.Name, StringComparison.OrdinalIgnoreCase));
+
+                    if (product is not null)
+                    {
+                        var totalSold = allOrders
+                            .Where(o => !string.Equals(o.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+                            .SelectMany(o => o.Items)
+                            .Where(i => string.Equals(i.Name, product.Name, StringComparison.OrdinalIgnoreCase))
+                            .Sum(i => i.Quantity);
+
+                        if (totalSold > 20)
+                        {
+                            product.Badge = "BEST SELLER";
+                            _store.Upsert(product);
+                        }
+                        else if (string.Equals(product.Badge?.Trim(), "BEST SELLER", StringComparison.OrdinalIgnoreCase))
+                        {
+                            product.Badge = "";
+                            _store.Upsert(product);
+                        }
+                    }
+                }
+            }
+
+            TempData["Toast"] = $"Order {id} status updated.";
+        }
         return RedirectToAction(nameof(Index));
     }
 }
