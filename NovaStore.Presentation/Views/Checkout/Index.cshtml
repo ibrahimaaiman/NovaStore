@@ -429,7 +429,11 @@
             freeShippingMessage.style.display = "inline";
         } else if (governorateInput.value && rate > 0) {
             shipping = rate;
-            shippingAmount.textContent = rate.toFixed(2) + " EGP";
+           const currency = document.documentElement.lang === "ar"
+    ? "ج.م"
+    : "EGP";
+
+shippingAmount.textContent = rate.toFixed(2) + " " + currency;
             shippingAmount.style.display = "inline";
         } else {
             chooseGovernorateMessage.style.display = "inline";
@@ -441,7 +445,7 @@
                 maximumFractionDigits: 2
             });
     }
-
+document.addEventListener('nova-language-changed', updateShipping);
     governorateInput.addEventListener("change", function () {
         updateShipping();
         clearError(governorateInput);
