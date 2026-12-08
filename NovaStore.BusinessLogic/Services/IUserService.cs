@@ -8,7 +8,15 @@ public interface IUserService
 {
     Task<(ApplicationUser? User, IdentityResult Result)> Register(RegisterInput input);
 
-    Task<(ApplicationUser? User, SignInResult Result)> Login(LoginInput input);
+    Task<(ApplicationUser? User, SignInResult Result, bool RequiresOtp)> Login(LoginInput input);
+
+    Task<bool> VerifyLoginOtp(string userId, string code, bool rememberMe);
+
+    Task RequestPasswordReset(string userName);
+
+    Task<(string UserId, string Token)?> VerifyPasswordResetCode(string userName, string code);
+
+    Task<IdentityResult> ResetPassword(string userId, string token, string password);
 
     Task<ApplicationUser?> FindById(string id);
 

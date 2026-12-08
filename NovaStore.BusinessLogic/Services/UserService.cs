@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using NovaStore.DataAccess.Models;
 using NovaStore.DataAccess.Repositories;
 using NovaStore.DataAccess.ViewModels;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace NovaStore.BusinessLogic.Services;
 
@@ -12,14 +15,19 @@ public sealed class UserService : IUserService
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly IStoreService _store;
+    private readonly IEmailSender _emailSender;
+    private readonly IMemoryCache _cache;
 
     public UserService(IUserRepository users, UserManager<ApplicationUser> userManager,
-        SignInManager<ApplicationUser> signInManager, IStoreService store)
+        SignInManager<ApplicationUser> signInManager, IStoreService store,
+        IEmailSender emailSender, IMemoryCache cache)
     {
         _users = users;
         _userManager = userManager;
         _signInManager = signInManager;
         _store = store;
+        _emailSender = emailSender;
+        _cache = cache;
     }
 
     public async Task<(ApplicationUser? User, IdentityResult Result)> Register(RegisterInput input)
@@ -65,7 +73,7 @@ public sealed class UserService : IUserService
         return (user, IdentityResult.Success);
     }
 
-    public async Task<(ApplicationUser? User, SignInResult Result)> Login(LoginInput input)
+    public async Task<(ApplicationUser? User, SignInResult Result, bool RequiresOtp)> Login(LoginInput input)
     {
         var login = input.UserNameOrEmail.Trim();
         var user = login.Contains('@')
@@ -73,21 +81,72 @@ public sealed class UserService : IUserService
             : await _users.FindByUserName(login);
 
         if (user is null)
-            return (null, SignInResult.Failed);
+            return (null, SignInResult.Failed, false);
 
         var passwordResult = await _signInManager.CheckPasswordSignInAsync(
             user,
             input.Password,
             lockoutOnFailure: true);
         if (!passwordResult.Succeeded)
-            return (null, passwordResult);
+            return (null, passwordResult, false);
 
         var assignedRole = await _userManager.IsInRoleAsync(user, input.AccountType);
         if (!assignedRole)
-            return (null, SignInResult.Failed);
+            return (null, SignInResult.Failed, false);
 
-        await _signInManager.SignInAsync(user, input.RememberMe);
-        return (user, SignInResult.Success);
+        if (await _userManager.IsInRoleAsync(user, "Admin"))
+        {
+            await _signInManager.SignInAsync(user, input.RememberMe);
+            return (user, SignInResult.Success, false);
+        }
+
+        if (string.IsNullOrWhiteSpace(user.Email))
+            return (null, SignInResult.Failed, false);
+
+        var code = CreateOtp();
+        _cache.Set(LoginOtpKey(user.Id), CreateChallenge(code), TimeSpan.FromMinutes(5));
+        await _emailSender.SendAsync(user.Email, "Your NOVA login code", BuildOtpMessage(code));
+        return (user, SignInResult.Success, true);
+    }
+
+    public async Task<bool> VerifyLoginOtp(string userId, string code, bool rememberMe)
+    {
+        var user = await _users.FindById(userId);
+        if (user is null || !VerifyChallenge(LoginOtpKey(userId), code))
+            return false;
+
+        await _signInManager.SignInAsync(user, rememberMe);
+        return true;
+    }
+
+    public async Task RequestPasswordReset(string userName)
+    {
+        var user = await _users.FindByUserName(userName.Trim());
+        if (user is null || string.IsNullOrWhiteSpace(user.Email) ||
+            await _userManager.IsInRoleAsync(user, "Admin"))
+            return;
+
+        var code = CreateOtp();
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        _cache.Set(ResetOtpKey(user.Id), CreateChallenge(code, token), TimeSpan.FromMinutes(5));
+        await _emailSender.SendAsync(user.Email, "Your NOVA password reset code", BuildOtpMessage(code));
+    }
+
+    public async Task<(string UserId, string Token)?> VerifyPasswordResetCode(string userName, string code)
+    {
+        var user = await _users.FindByUserName(userName.Trim());
+        if (user is null || !TryVerifyChallenge(ResetOtpKey(user.Id), code, out var challenge))
+            return null;
+
+        return (user.Id, challenge.ResetToken ?? "");
+    }
+
+    public async Task<IdentityResult> ResetPassword(string userId, string token, string password)
+    {
+        var user = await _users.FindById(userId);
+        return user is null
+            ? IdentityResult.Failed(new IdentityError { Code = "UserNotFound", Description = "The account could not be found." })
+            : await _userManager.ResetPasswordAsync(user, token, password);
     }
 
     public async Task<ApplicationUser?> FindById(string id) =>
@@ -169,4 +228,56 @@ public sealed class UserService : IUserService
 
     private static IdentityResult Failed(string code, string description) =>
         IdentityResult.Failed(new IdentityError { Code = code, Description = description });
+
+    private static string LoginOtpKey(string userId) => $"login-otp:{userId}";
+
+    private static string ResetOtpKey(string userId) => $"reset-otp:{userId}";
+
+    private static string CreateOtp() => RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+
+    private static OtpChallenge CreateChallenge(string code, string? resetToken = null)
+    {
+        var salt = RandomNumberGenerator.GetBytes(16);
+        return new OtpChallenge(salt, HashOtp(salt, code), resetToken, 0);
+    }
+
+    private bool VerifyChallenge(string key, string code) =>
+        TryVerifyChallenge(key, code, out _);
+
+    private bool TryVerifyChallenge(string key, string code, out OtpChallenge challenge)
+    {
+        challenge = default!;
+        if (!_cache.TryGetValue(key, out OtpChallenge? saved) || saved is null || saved.Attempts >= 5)
+        {
+            _cache.Remove(key);
+            return false;
+        }
+
+        if (CryptographicOperations.FixedTimeEquals(
+                Convert.FromBase64String(saved.CodeHash),
+                Convert.FromBase64String(HashOtp(saved.Salt, code))))
+        {
+            _cache.Remove(key);
+            challenge = saved;
+            return true;
+        }
+
+        saved.Attempts++;
+        _cache.Set(key, saved, TimeSpan.FromMinutes(5));
+        return false;
+    }
+
+    private static string HashOtp(byte[] salt, string code) =>
+        Convert.ToBase64String(SHA256.HashData(salt.Concat(Encoding.UTF8.GetBytes(code)).ToArray()));
+
+    private static string BuildOtpMessage(string code) =>
+        $"Your NOVA verification code is {code}. It expires in 5 minutes.";
+
+    private sealed class OtpChallenge(byte[] salt, string codeHash, string? resetToken, int attempts)
+    {
+        public byte[] Salt { get; } = salt;
+        public string CodeHash { get; } = codeHash;
+        public string? ResetToken { get; } = resetToken;
+        public int Attempts { get; set; } = attempts;
+    }
 }
