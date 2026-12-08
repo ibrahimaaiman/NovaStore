@@ -15,8 +15,17 @@
         <em data-i18n="product">product.</em>
     </h1>
 
-    <form asp-action="Edit" method="post" class="checkout-form" novalidate>
+    @if (isNewProduct)
+    {
+        <div class="admin-auto-badge-note">
+            ✦ <span data-i18n="autoNewBadgeNote">Newly added products automatically receive the <strong>NEW</strong> badge.</span>
+        </div>
+    }
+
+    <form asp-action="Edit" method="post" enctype="multipart/form-data" class="checkout-form" novalidate>
+        @Html.AntiForgeryToken()
         <input asp-for="Id" type="hidden" />
+        <input asp-for="Image" type="hidden" />
 
         <div asp-validation-summary="All" class="validation"></div>
 
@@ -49,10 +58,18 @@
             </label>
 
             <label>
-                <span data-i18n="imageUrl">Image URL</span>
-                <input asp-for="Image"
-                       placeholder="https://..."
-                       data-i18n-placeholder="imageUrlPlaceholder" />
+                <span data-i18n="productImage">Product image</span>
+                <div class="file-upload-box">
+                    <input type="file"
+                           name="imageFile"
+                           accept=".jpg,.jpeg,.png,.webp,.gif,image/*"
+                           onchange="previewEditImage(this)" />
+                    <img id="editProductPreview"
+                         src="@Model.Image"
+                         alt="@Model.Name"
+                         class="upload-preview-thumb"
+                         hidden="@string.IsNullOrWhiteSpace(Model.Image)" />
+                </div>
             </label>
 
             <label>
@@ -61,32 +78,45 @@
             </label>
 
             <label>
-                <span data-i18n="badge">Badge</span>
-                <input asp-for="Badge" />
-            </label>
-
-            <label>
                 <span data-i18n="rating">Rating</span>
                 <input asp-for="Rating" type="text" inputmode="decimal" />
+            </label>
+
+            <label class="checklabel admin-featured-check">
+                <input asp-for="Featured" type="checkbox" />
+                <span data-i18n="featuredProduct">Featured product</span>
             </label>
 
             <label class="wide">
                 <span data-i18n="description">Description</span>
                 <textarea asp-for="Description" rows="4"></textarea>
             </label>
-
-            <label class="wide checklabel">
-                <input asp-for="Featured" type="checkbox" />
-                <span data-i18n="featuredProduct">Featured product</span>
-            </label>
         </div>
 
-        <button class="btn btn-dark" type="submit">
-            <span data-i18n="saveProduct">Save product</span> ↗
-        </button>
+        <div class="admin-form-footer">
+            <button class="btn btn-dark" type="submit">
+                <span data-i18n="saveProduct">Save product</span> ↗
+            </button>
 
-        <a class="text-link" asp-action="Index" data-i18n="cancel">
-            Cancel
-        </a>
+            <a class="text-link" asp-action="Index" data-i18n="cancel">
+                Cancel
+            </a>
+        </div>
     </form>
 </div>
+
+<script>
+    function previewEditImage(input) {
+        const preview = document.getElementById('editProductPreview');
+        if (!preview) return;
+
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                preview.src = e.target.result;
+                preview.hidden = false;
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
