@@ -1355,3 +1355,18 @@ document.querySelectorAll('[data-password-toggle]')
                 ?.toggleAttribute('hidden', !showPassword);
         });
     });
+
+function changeQuantity(amount) {
+    const quantityInput = document.getElementById('qty');
+
+    if (!quantityInput || quantityInput.disabled) return;
+
+    const min = 1;
+    const max = Number(quantityInput.max) || 1;
+    const current = Number(quantityInput.value) || 1;
+
+    quantityInput.value = Math.min(
+        max,
+        Math.max(min, current + amount)
+    );
+}
