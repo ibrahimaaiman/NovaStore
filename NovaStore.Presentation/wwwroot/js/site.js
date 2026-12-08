@@ -1000,6 +1000,7 @@ const applyLanguage = (language) => {
     }
 
     saveSetting('nova-language', selectedLanguage);
+document.dispatchEvent(new Event('nova-language-changed'));
 };
 
 
