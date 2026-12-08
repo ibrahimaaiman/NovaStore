@@ -64,7 +64,10 @@ public class CheckoutController : Controller
         }
 
         var sub = lines.Sum(x => x.Total);
-        var shipping = sub >= 1500 ? 0 : 15;
+
+        var shipping = sub >= 1500
+            ? 0m
+            : GetShippingRate(input.Governorate);
 
         var order = new Order
         {
@@ -106,6 +109,26 @@ public class CheckoutController : Controller
             _store.SaveCart(customerId, new Cart());
 
         return RedirectToAction("Success", new { id = order.Id });
+    }
+
+    private static decimal GetShippingRate(string governorate)
+    {
+        return governorate switch
+        {
+            "Cairo" or "Giza" or "Qalyubia" => 50m,
+
+            "Fayoum" or
+            "Beni Suef" or
+            "Minya" or
+            "Assiut" or
+            "Sohag" or
+            "Qena" or
+            "Luxor" or
+            "Aswan" or
+            "New Valley" => 70m,
+
+            _ => 80m
+        };
     }
 
     private List<CartDisplay> CurrentLines()
