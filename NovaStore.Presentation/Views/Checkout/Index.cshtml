@@ -4,7 +4,7 @@
     ViewData["Title"] = "Checkout";
     var lines = (List<CartDisplay>)ViewBag.Lines;
     var sub = lines.Sum(x => x.Total);
-    var shipping = sub >= 1500 ? 0 : 15;
+    var shipping = sub >= 1500 ? 0m : 0m;
 }
 
 <style>
@@ -116,6 +116,56 @@
                        data-i18n-placeholder="phonePlaceholder"
                        inputmode="numeric" />
                 <span asp-validation-for="Phone" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Governorate" data-i18n="governorate">
+                    Governorate
+                </label>
+
+                <select asp-for="Governorate" id="Governorate">
+                    <option value="" data-i18n="selectGovernorate">
+                        Select your governorate
+                    </option>
+
+                    <optgroup label="50 EGP">
+                        <option value="Cairo" data-shipping-rate="50">Cairo</option>
+                        <option value="Giza" data-shipping-rate="50">Giza</option>
+                        <option value="Qalyubia" data-shipping-rate="50">Qalyubia</option>
+                    </optgroup>
+
+                    <optgroup label="70 EGP">
+                        <option value="Fayoum" data-shipping-rate="70">Fayoum</option>
+                        <option value="Beni Suef" data-shipping-rate="70">Beni Suef</option>
+                        <option value="Minya" data-shipping-rate="70">Minya</option>
+                        <option value="Assiut" data-shipping-rate="70">Assiut</option>
+                        <option value="Sohag" data-shipping-rate="70">Sohag</option>
+                        <option value="Qena" data-shipping-rate="70">Qena</option>
+                        <option value="Luxor" data-shipping-rate="70">Luxor</option>
+                        <option value="Aswan" data-shipping-rate="70">Aswan</option>
+                        <option value="New Valley" data-shipping-rate="70">New Valley</option>
+                    </optgroup>
+
+                    <optgroup label="80 EGP">
+                        <option value="Alexandria" data-shipping-rate="80">Alexandria</option>
+                        <option value="Beheira" data-shipping-rate="80">Beheira</option>
+                        <option value="Kafr El Sheikh" data-shipping-rate="80">Kafr El Sheikh</option>
+                        <option value="Gharbia" data-shipping-rate="80">Gharbia</option>
+                        <option value="Monufia" data-shipping-rate="80">Monufia</option>
+                        <option value="Dakahlia" data-shipping-rate="80">Dakahlia</option>
+                        <option value="Damietta" data-shipping-rate="80">Damietta</option>
+                        <option value="Sharqia" data-shipping-rate="80">Sharqia</option>
+                        <option value="Port Said" data-shipping-rate="80">Port Said</option>
+                        <option value="Ismailia" data-shipping-rate="80">Ismailia</option>
+                        <option value="Suez" data-shipping-rate="80">Suez</option>
+                        <option value="North Sinai" data-shipping-rate="80">North Sinai</option>
+                        <option value="South Sinai" data-shipping-rate="80">South Sinai</option>
+                        <option value="Red Sea" data-shipping-rate="80">Red Sea</option>
+                        <option value="Matrouh" data-shipping-rate="80">Matrouh</option>
+                    </optgroup>
+                </select>
+
+                <span asp-validation-for="Governorate" class="field-error"></span>
             </div>
 
             <div class="field">
@@ -271,7 +321,9 @@
 
     </form>
 
-    <aside class="summary">
+    <aside class="summary"
+           id="checkoutSummary"
+           data-subtotal="@sub.ToString(System.Globalization.CultureInfo.InvariantCulture)">
 
         <h3 data-i18n="yourOrder">Your order</h3>
 
@@ -305,23 +357,28 @@
 
         <div>
             <span data-i18n="shipping">Shipping</span>
-            <b>
-                @if (shipping == 0)
-                {
-                    <span data-i18n="free">FREE</span>
-                }
-                else
-                {
-                    @shipping.ToString("N2")
-                    <span data-i18n="currencyLabel">EGP</span>
-                }
+            <b id="shippingDisplay">
+                <span id="chooseGovernorateMessage"
+                      data-i18n="selectGovernorate">
+                    Select governorate
+                </span>
+
+                <span id="shippingAmount" style="display:none;"></span>
+
+                <span id="freeShippingMessage"
+                      data-i18n="free"
+                      style="display:none;">
+                    FREE
+                </span>
             </b>
         </div>
 
         <div class="summary-total">
             <span data-i18n="total">Total</span>
             <b>
-                @((sub + shipping).ToString("N2"))
+                <span id="checkoutTotal">
+                    @sub.ToString("N2")
+                </span>
                 <span data-i18n="currencyLabel">EGP</span>
             </b>
         </div>
@@ -336,11 +393,59 @@
     const cardFields = document.getElementById("cardFields");
     const walletFields = document.getElementById("walletFields");
 
+    const governorateInput = document.getElementById("Governorate");
+    const summary = document.getElementById("checkoutSummary");
+
+    const subtotal = Number(summary.dataset.subtotal);
+    const shippingAmount = document.getElementById("shippingAmount");
+    const chooseGovernorateMessage =
+        document.getElementById("chooseGovernorateMessage");
+    const freeShippingMessage =
+        document.getElementById("freeShippingMessage");
+    const checkoutTotal = document.getElementById("checkoutTotal");
+
     const cardNumberInput = document.getElementById("CardNumber");
     const cvvInput = document.getElementById("CVV");
     const expiryMonthInput = document.getElementById("ExpiryMonth");
     const expiryYearInput = document.getElementById("ExpiryYear");
     const walletPhoneInput = document.getElementById("WalletPhone");
+
+    function updateShipping() {
+        const selectedOption =
+            governorateInput.options[governorateInput.selectedIndex];
+
+        const rate = Number(selectedOption.dataset.shippingRate);
+        const freeShipping = subtotal >= 1500;
+
+        chooseGovernorateMessage.style.display = "none";
+        shippingAmount.style.display = "none";
+        freeShippingMessage.style.display = "none";
+
+        let shipping = 0;
+
+        if (freeShipping) {
+            freeShippingMessage.style.display = "inline";
+        } else if (governorateInput.value && rate > 0) {
+            shipping = rate;
+            shippingAmount.textContent = rate.toFixed(2) + " EGP";
+            shippingAmount.style.display = "inline";
+        } else {
+            chooseGovernorateMessage.style.display = "inline";
+        }
+
+        checkoutTotal.textContent =
+            (subtotal + shipping).toLocaleString("en-US", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+    }
+
+    governorateInput.addEventListener("change", function () {
+        updateShipping();
+        clearError(governorateInput);
+    });
+
+    updateShipping();
 
     function updatePaymentFields() {
         cardFields.style.display =
@@ -353,14 +458,11 @@
     paymentMethod.addEventListener("change", updatePaymentFields);
     updatePaymentFields();
 
-    // Format the card number into groups of four.
     cardNumberInput.addEventListener("input", function () {
         const digits = this.value.replace(/\D/g, "").slice(0, 16);
-
         this.value = digits.match(/.{1,4}/g)?.join(" ") || "";
     });
 
-    // Allow exactly three numeric digits in the CVV field.
     cvvInput.addEventListener("input", function () {
         this.value = this.value.replace(/\D/g, "").slice(0, 3);
     });
@@ -371,7 +473,6 @@
         });
     });
 
-    // Allow only 11 numeric digits in the wallet phone field.
     walletPhoneInput.addEventListener("input", function () {
         this.value = this.value.replace(/\D/g, "").slice(0, 11);
     });
@@ -417,6 +518,7 @@
         valid = checkRequired("FullName", "Please enter your full name.") && valid;
         valid = checkRequired("Email", "Please enter your email.") && valid;
         valid = checkRequired("Phone", "Please enter your phone number.") && valid;
+        valid = checkRequired("Governorate", "Please select your governorate.") && valid;
         valid = checkRequired("City", "Please enter your city.") && valid;
         valid = checkRequired("Address", "Please enter your delivery address.") && valid;
 
