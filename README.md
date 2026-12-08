@@ -31,16 +31,17 @@ dotnet run --project NovaStore.Presentation
 
 Checkout supports cash on delivery and records card or wallet selections without processing online payments. Product images use Unsplash URLs.
 
-Before first startup, configure `AdminSeedPassword` through a secret provider. The seeder creates the `admin` account without an email address and adds the Admin role once; Identity hashes the configured password. In a local PowerShell session, set the environment variable and then run:
+At startup, the seeder creates the `admin` account and assigns the Admin role if needed. Its password hash is stored in the project; the password itself is not stored in source files or as plain text in the database. Admin sign-in skips email OTP because this shared account has no email address.
 
-```
-$adminSecret = Read-Host "AdminSeedPassword" -AsSecureString
-$env:AdminSeedPassword = [System.Net.NetworkCredential]::new("", $adminSecret).Password
-Remove-Variable adminSecret
-dotnet run --project NovaStore.Presentation
+Customer login and password reset send 6-digit codes through SMTP. Configure the provider per environment using these environment variables or User Secrets; do not commit credentials:
 
-```
+- `Email__Smtp__Host`
+- `Email__Smtp__Port` (defaults to `587`)
+- `Email__Smtp__Username`
+- `Email__Smtp__Password`
+- `Email__Smtp__FromAddress`
+- `Email__Smtp__EnableSsl` (defaults to `true`)
 
-For deployment, provide `AdminSeedPassword` from the hosting platform's secret store. Do not commit the password or put it in `appsettings.json`. If `AdminSeedPassword` is missing, startup continues, but the default Admin account is not created.
+The code expires after five minutes. Checkout requires a signed-in account and collects only the customer's name, phone number, delivery address, and payment selection. Shipping is a flat 80 EGP below the free-shipping threshold.
 
 ## Project Roadmap (DEPI — Full Stack .NET)
