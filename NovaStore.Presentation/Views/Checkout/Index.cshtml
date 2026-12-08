@@ -123,47 +123,49 @@
                     Governorate
                 </label>
 
-                <select asp-for="Governorate" id="Governorate">
-                    <option value="" data-i18n="selectGovernorate">
-                        Select your governorate
-                    </option>
+           <select asp-for="Governorate" id="Governorate">
 
-                    <optgroup label="50 EGP">
-                        <option value="Cairo" data-shipping-rate="50">Cairo</option>
-                        <option value="Giza" data-shipping-rate="50">Giza</option>
-                        <option value="Qalyubia" data-shipping-rate="50">Qalyubia</option>
-                    </optgroup>
+    <option value="" data-i18n="selectGovernorate">
+        Select your governorate
+    </option>
 
-                    <optgroup label="70 EGP">
-                        <option value="Fayoum" data-shipping-rate="70">Fayoum</option>
-                        <option value="Beni Suef" data-shipping-rate="70">Beni Suef</option>
-                        <option value="Minya" data-shipping-rate="70">Minya</option>
-                        <option value="Assiut" data-shipping-rate="70">Assiut</option>
-                        <option value="Sohag" data-shipping-rate="70">Sohag</option>
-                        <option value="Qena" data-shipping-rate="70">Qena</option>
-                        <option value="Luxor" data-shipping-rate="70">Luxor</option>
-                        <option value="Aswan" data-shipping-rate="70">Aswan</option>
-                        <option value="New Valley" data-shipping-rate="70">New Valley</option>
-                    </optgroup>
+    <optgroup label="50 EGP" data-i18n-label="shippingRate50">
+        <option value="Cairo" data-shipping-rate="50" data-i18n="governorateCairo">Cairo</option>
+        <option value="Giza" data-shipping-rate="50" data-i18n="governorateGiza">Giza</option>
+        <option value="Qalyubia" data-shipping-rate="50" data-i18n="governorateQalyubia">Qalyubia</option>
+    </optgroup>
 
-                    <optgroup label="80 EGP">
-                        <option value="Alexandria" data-shipping-rate="80">Alexandria</option>
-                        <option value="Beheira" data-shipping-rate="80">Beheira</option>
-                        <option value="Kafr El Sheikh" data-shipping-rate="80">Kafr El Sheikh</option>
-                        <option value="Gharbia" data-shipping-rate="80">Gharbia</option>
-                        <option value="Monufia" data-shipping-rate="80">Monufia</option>
-                        <option value="Dakahlia" data-shipping-rate="80">Dakahlia</option>
-                        <option value="Damietta" data-shipping-rate="80">Damietta</option>
-                        <option value="Sharqia" data-shipping-rate="80">Sharqia</option>
-                        <option value="Port Said" data-shipping-rate="80">Port Said</option>
-                        <option value="Ismailia" data-shipping-rate="80">Ismailia</option>
-                        <option value="Suez" data-shipping-rate="80">Suez</option>
-                        <option value="North Sinai" data-shipping-rate="80">North Sinai</option>
-                        <option value="South Sinai" data-shipping-rate="80">South Sinai</option>
-                        <option value="Red Sea" data-shipping-rate="80">Red Sea</option>
-                        <option value="Matrouh" data-shipping-rate="80">Matrouh</option>
-                    </optgroup>
-                </select>
+    <optgroup label="70 EGP" data-i18n-label="shippingRate70">
+        <option value="Fayoum" data-shipping-rate="70" data-i18n="governorateFayoum">Fayoum</option>
+        <option value="Beni Suef" data-shipping-rate="70" data-i18n="governorateBeniSuef">Beni Suef</option>
+        <option value="Minya" data-shipping-rate="70" data-i18n="governorateMinya">Minya</option>
+        <option value="Assiut" data-shipping-rate="70" data-i18n="governorateAssiut">Assiut</option>
+        <option value="Sohag" data-shipping-rate="70" data-i18n="governorateSohag">Sohag</option>
+        <option value="Qena" data-shipping-rate="70" data-i18n="governorateQena">Qena</option>
+        <option value="Luxor" data-shipping-rate="70" data-i18n="governorateLuxor">Luxor</option>
+        <option value="Aswan" data-shipping-rate="70" data-i18n="governorateAswan">Aswan</option>
+        <option value="New Valley" data-shipping-rate="70" data-i18n="governorateNewValley">New Valley</option>
+    </optgroup>
+
+    <optgroup label="80 EGP" data-i18n-label="shippingRate80">
+        <option value="Alexandria" data-shipping-rate="80" data-i18n="governorateAlexandria">Alexandria</option>
+        <option value="Beheira" data-shipping-rate="80" data-i18n="governorateBeheira">Beheira</option>
+        <option value="Kafr El Sheikh" data-shipping-rate="80" data-i18n="governorateKafrElSheikh">Kafr El Sheikh</option>
+        <option value="Gharbia" data-shipping-rate="80" data-i18n="governorateGharbia">Gharbia</option>
+        <option value="Monufia" data-shipping-rate="80" data-i18n="governorateMonufia">Monufia</option>
+        <option value="Dakahlia" data-shipping-rate="80" data-i18n="governorateDakahlia">Dakahlia</option>
+        <option value="Damietta" data-shipping-rate="80" data-i18n="governorateDamietta">Damietta</option>
+        <option value="Sharqia" data-shipping-rate="80" data-i18n="governorateSharqia">Sharqia</option>
+        <option value="Port Said" data-shipping-rate="80" data-i18n="governoratePortSaid">Port Said</option>
+        <option value="Ismailia" data-shipping-rate="80" data-i18n="governorateIsmailia">Ismailia</option>
+        <option value="Suez" data-shipping-rate="80" data-i18n="governorateSuez">Suez</option>
+        <option value="North Sinai" data-shipping-rate="80" data-i18n="governorateNorthSinai">North Sinai</option>
+        <option value="South Sinai" data-shipping-rate="80" data-i18n="governorateSouthSinai">South Sinai</option>
+        <option value="Red Sea" data-shipping-rate="80" data-i18n="governorateRedSea">Red Sea</option>
+        <option value="Matrouh" data-shipping-rate="80" data-i18n="governorateMatrouh">Matrouh</option>
+    </optgroup>
+
+</select>
 
                 <span asp-validation-for="Governorate" class="field-error"></span>
             </div>
