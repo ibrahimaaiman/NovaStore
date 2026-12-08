@@ -503,65 +503,57 @@
 </div>
 /* NOVA - Product Details Dark Mode Fix */
 
+html[data-theme="dark"] .detail-rating,
 html[data-theme="dark"] .review-summary,
 html[data-theme="dark"] .review-card {
-    background: #202820;
-    color: #f5f5ef;
-    border-color: #394439;
+    background: #000 !important;
+    color: #fff !important;
+    border-color: #444 !important;
 }
 
-html[data-theme="dark"] .review-summary strong,
-html[data-theme="dark"] .review-card strong,
-html[data-theme="dark"] .review-text,
-html[data-theme="dark"] .rating-total,
-html[data-theme="dark"] .rating-label,
-html[data-theme="dark"] .rating-count,
-html[data-theme="dark"] .review-card-header time,
-html[data-theme="dark"] .review-helpful-count {
-    color: #f5f5ef;
+html[data-theme="dark"] .detail-rating *,
+html[data-theme="dark"] .review-summary *,
+html[data-theme="dark"] .review-card * {
+    color: #fff;
 }
 
 html[data-theme="dark"] .rating-track {
-    background: #394439;
+    background: #333 !important;
 }
 
 html[data-theme="dark"] .rating-track span {
-    background: var(--accent);
+    background: #fff !important;
 }
 
 html[data-theme="dark"] .review-card-footer {
-    border-color: #394439;
+    border-color: #444 !important;
 }
 
 html[data-theme="dark"] .review-avatar {
-    background: #303d30;
-    color: var(--accent);
+    background: #222 !important;
+    color: #fff !important;
 }
 
-/* Quantity Controls */
+/* Quantity + and - */
 
 html[data-theme="dark"] .quantity-control {
-    background: #202820;
-    border: 1px solid #465246;
+    background: #000 !important;
+    border: 1px solid #444 !important;
 }
 
 html[data-theme="dark"] .quantity-btn {
-    background: #202820;
-    color: #f5f5ef;
-    border-color: #465246;
+    background: #000 !important;
+    color: #fff !important;
+    border: 0 !important;
 }
 
 html[data-theme="dark"] .quantity-control input {
-    background: #202820;
-    color: #f5f5ef;
-    border-color: #465246;
+    background: #000 !important;
+    color: #fff !important;
+    border: 0 !important;
 }
 
 html[data-theme="dark"] .quantity-btn:hover {
-    background: #303d30;
-    color: var(--accent);
-}
-
-html[data-theme="dark"] .quantity-control input:disabled {
-    opacity: 0.6;
+    background: #222 !important;
+    color: #fff !important;
 }
