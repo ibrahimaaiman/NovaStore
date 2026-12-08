@@ -976,6 +976,7 @@ html[data-theme="dark"] .validation,
 html[data-theme="dark"] .field-error,
 html[data-theme="dark"] .reviews-section .validation {
     color: #ff8a7a;
+    }
     /* Out of Stock states (Product Card & Details) */
 .product-card.out-of-stock .product-photo img {
     opacity: 0.6;
