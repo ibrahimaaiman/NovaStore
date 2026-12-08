@@ -4,6 +4,8 @@
     var favoriteIds = ViewBag.FavoriteProductIds as List<int> ?? new List<int>();
     bool isFavorite = favoriteIds.Contains(Model.Id);
     bool isOutOfStock = Model.Stock <= 0;
+    bool isBestSeller = string.Equals(Model.Badge?.Trim(), "BEST SELLER", StringComparison.OrdinalIgnoreCase);
+    bool isNewProduct = string.Equals(Model.Badge?.Trim(), "NEW", StringComparison.OrdinalIgnoreCase);
 }
 
 <article class="product-card @(isOutOfStock ? "out-of-stock" : "")">
@@ -20,12 +22,13 @@
                 Out of Stock
             </span>
         }
-        else if (!string.IsNullOrWhiteSpace(Model.Badge))
+        else if (isBestSeller)
         {
-            <span class="product-badge"
-                  style="background-color: #168AFF !important; color: #ffffff !important;">
-                @Model.Badge
-            </span>
+            <span class="product-badge best-seller-badge">BEST SELLER</span>
+        }
+        else if (isNewProduct)
+        {
+            <span class="product-badge">NEW</span>
         }
 
         <span class="view-pill" data-i18n="explore">Explore ↗</span>
