@@ -928,4 +928,29 @@ html[data-theme="dark"] .validation,
 html[data-theme="dark"] .field-error,
 html[data-theme="dark"] .reviews-section .validation {
     color: #ff8a7a;
+    /* Out of Stock states (Product Card & Details) */
+.product-card.out-of-stock .product-photo img {
+    opacity: 0.6;
+    filter: grayscale(35%);
+}
+
+.product-badge.out-of-stock-badge {
+    background: #2b2d2c !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+.stock.out-of-stock {
+    color: #b54a3b;
+}
+
+html[data-theme="dark"] .stock.out-of-stock {
+    color: #ff8a7a;
+}
+
+.buy-row input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: var(--card-bg);
+}
 }
