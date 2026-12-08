@@ -1,12 +1,14 @@
 @inject NovaStore.BusinessLogic.Services.IStoreService Store
 @{
-    var count = Context.Session.GetCart().Items.Sum(x => x.Quantity);
-    var categories = Store.Categories().Select(x => x.Name).Take(5).ToList();
+    var isAdmin = User.Identity?.IsAuthenticated == true && User.IsInRole("Admin");
+    var count = isAdmin ? 0 : Context.Session.GetCart().Items.Sum(x => x.Quantity);
+    var categories = isAdmin ? new List<string>() : Store.Categories().Select(x => x.Name).Take(5).ToList();
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var action = ViewContext.RouteData.Values["action"]?.ToString();
     var activeCategory = Context.Request.Query["category"].ToString();
 
-    if (string.Equals(controller, "Shop", StringComparison.OrdinalIgnoreCase) &&
+    if (!isAdmin &&
+        string.Equals(controller, "Shop", StringComparison.OrdinalIgnoreCase) &&
         string.Equals(action, "Details", StringComparison.OrdinalIgnoreCase) &&
         int.TryParse(ViewContext.RouteData.Values["id"]?.ToString(), out var productId))
     {
@@ -52,26 +54,193 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 
-<body>
+<body class="@(isAdmin ? "admin-mode" : "")">
 
-   <div class="announcement">
-    <div class="announcement-track">
-        <span data-i18n="announcement">
-            ✦ A little something extra — free shipping on orders over 1500 EGP ✦
-        </span>
-        <span data-i18n="announcement" aria-hidden="true">
-            ✦ A little something extra — free shipping on orders over 1500 EGP ✦
-        </span>
-    </div>
-</div>
-    <header class="header">
+    @if (!isAdmin)
+    {
+        <div class="announcement">
+            <div class="announcement-track">
+                <span data-i18n="announcement">
+                    ✦ A little something extra — free shipping on orders over 1500 EGP ✦
+                </span>
+                <span data-i18n="announcement" aria-hidden="true">
+                    ✦ A little something extra — free shipping on orders over 1500 EGP ✦
+                </span>
+            </div>
+        </div>
+    }
+
+    <header class="header @(isAdmin ? "admin-header" : "")">
         <div class="container nav">
 
-            <a class="logo" asp-controller="Home" asp-action="Index">
-                NOVA<span>.</span>
-            </a>
+            @if (isAdmin)
+            {
+                <div class="admin-brand">
+                    <a class="logo" asp-controller="Admin" asp-action="Index">
+                        NOVA<span>.</span>
+                    </a>
+                    <span class="admin-role-pill" data-i18n="storeManagement">ADMIN PANEL</span>
+                </div>
 
-            <nav class="navlinks" aria-label="Main navigation">
+                <div class="navright admin-navright">
+                    <div class="preferences">
+                        <button type="button"
+                                id="languageBtn"
+                                class="preference-btn"
+                                aria-label="Change language">
+                            EN
+                        </button>
+
+                        <button type="button"
+                                id="themeBtn"
+                                class="preference-btn"
+                                aria-label="Toggle dark mode">
+                            ☾
+                        </button>
+                    </div>
+
+                    <form class="admin-logout-form"
+                          asp-controller="Account"
+                          asp-action="Logout"
+                          method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-dark admin-logout-btn" data-i18n="logout">
+                            Log out
+                        </button>
+                    </form>
+                </div>
+            }
+            else
+            {
+                <a class="logo" asp-controller="Home" asp-action="Index">
+                    NOVA<span>.</span>
+                </a>
+
+                <nav class="navlinks" aria-label="Main navigation">
+
+                    <a class="@(isHome ? "active" : "")"
+                       aria-current="@(isHome ? "page" : null)"
+                       data-i18n="home"
+                       asp-controller="Home"
+                       asp-action="Index">Home</a>
+
+                    <a class="@(isShopIndex && string.IsNullOrEmpty(activeCategory) ? "active" : "")"
+                       aria-current="@(isShopIndex && string.IsNullOrEmpty(activeCategory) ? "page" : null)"
+                       data-i18n="shop"
+                       asp-controller="Shop"
+                       asp-action="Index">Shop all</a>
+
+                    @foreach (var category in categories)
+                    {
+                        var categoryLabel = category.Equals("Home", StringComparison.OrdinalIgnoreCase)
+                            ? "Furniture"
+                            : category;
+
+                        var isActive = string.Equals(activeCategory, category, StringComparison.OrdinalIgnoreCase);
+
+                        <a class="@(isActive ? "active" : "")"
+                           aria-current="@(isActive ? "page" : null)"
+                           asp-controller="Shop"
+                           asp-action="Index"
+                           asp-route-category="@category">@categoryLabel</a>
+                    }
+
+                </nav>
+
+                <div class="navright">
+
+                    <form asp-controller="Shop" asp-action="Index" method="get" class="navsearch">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m16 16 5 5" />
+                        </svg>
+
+                        <input name="q"
+                               placeholder="Search products..."
+                               aria-label="Search products"
+                               data-i18n-placeholder="search" />
+                    </form>
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a class="account-link"
+                           asp-controller="Account"
+                           asp-action="Profile">
+                            Hi, @(User.FindFirst("FullName")?.Value?.Split(' ')[0] ?? "Account")
+                        </a>
+
+                        <a class="account-link"
+                           data-i18n="orders"
+                           asp-controller="Account"
+                           asp-action="MyOrders">Orders</a>
+
+                        <form class="logout-form"
+                              asp-controller="Account"
+                              asp-action="Logout"
+                              method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" data-i18n="logout">Log out</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a class="account-link"
+                           data-i18n="login"
+                           asp-controller="Account"
+                           asp-action="Login">Log in</a>
+
+                        <a class="account-link account-register"
+                           data-i18n="register"
+                           asp-controller="Account"
+                           asp-action="Register">Create account</a>
+                    }
+
+                    <a class="account-link"
+                       data-i18n="favorites"
+                       asp-controller="Shop"
+                       asp-action="Favorites">♥ Favorites</a>
+
+                    <a class="cartlink"
+                       asp-controller="Cart"
+                       asp-action="Index"
+                       aria-label="Shopping bag">
+
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 8h16l-1.5 13h-13L4 8ZM9 9V6a3 3 0 0 1 6 0v3" />
+                        </svg>
+
+                        <span class="cartcount">@count</span>
+                    </a>
+
+                    <div class="preferences">
+                        <button type="button"
+                                id="languageBtn"
+                                class="preference-btn"
+                                aria-label="Change language">
+                            EN
+                        </button>
+
+                        <button type="button"
+                                id="themeBtn"
+                                class="preference-btn"
+                                aria-label="Toggle dark mode">
+                            ☾
+                        </button>
+                    </div>
+
+                    <button class="hamburger"
+                            id="menuBtn"
+                            type="button"
+                            aria-label="Toggle menu"
+                            aria-expanded="false">☰</button>
+
+                </div>
+            }
+        </div>
+
+        @if (!isAdmin)
+        {
+            <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
 
                 <a class="@(isHome ? "active" : "")"
                    aria-current="@(isHome ? "page" : null)"
@@ -84,6 +253,39 @@
                    data-i18n="shop"
                    asp-controller="Shop"
                    asp-action="Index">Shop all</a>
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Account"
+                       asp-action="Profile"
+                       data-i18n="profile">My profile</a>
+
+                    <a asp-controller="Account"
+                       asp-action="MyOrders"
+                       data-i18n="orders">My orders</a>
+
+                    <form class="logout-form"
+                          asp-controller="Account"
+                          asp-action="Logout"
+                          method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" data-i18n="logout">Log out</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-controller="Account"
+                       asp-action="Login"
+                       data-i18n="login">Log in</a>
+
+                    <a asp-controller="Account"
+                       asp-action="Register"
+                       data-i18n="register">Create account</a>
+                }
+
+                <a asp-controller="Shop"
+                   asp-action="Favorites"
+                   data-i18n="favorites">♥ Favorites</a>
 
                 @foreach (var category in categories)
                 {
@@ -101,250 +303,94 @@
                 }
 
             </nav>
-
-            <div class="navright">
-
-                <form asp-controller="Shop" asp-action="Index" method="get" class="navsearch">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="11" cy="11" r="7" />
-                        <path d="m16 16 5 5" />
-                    </svg>
-
-                    <input name="q"
-                           placeholder="Search products..."
-                           aria-label="Search products"
-                           data-i18n-placeholder="search" />
-                </form>
-
-                @if (User.Identity?.IsAuthenticated == true)
-                {
-                    @if (User.IsInRole("Admin"))
-                    {
-                        <a class="account-link"
-                           data-i18n="admin"
-                           asp-controller="Admin"
-                           asp-action="Index">Admin dashboard</a>
-                    }
-                    else
-                    {
-                        <a class="account-link"
-                           asp-controller="Account"
-                           asp-action="Profile">
-                            Hi, @(User.FindFirst("FullName")?.Value?.Split(' ')[0] ?? "Account")
-                        </a>
-
-                        <a class="account-link"
-                           data-i18n="orders"
-                           asp-controller="Account"
-                           asp-action="MyOrders">Orders</a>
-                    }
-
-                    <form class="logout-form"
-                          asp-controller="Account"
-                          asp-action="Logout"
-                          method="post">
-                        <button type="submit" data-i18n="logout">Log out</button>
-                    </form>
-                }
-                else
-                {
-                    <a class="account-link"
-                       data-i18n="login"
-                       asp-controller="Account"
-                       asp-action="Login">Log in</a>
-
-                    <a class="account-link account-register"
-                       data-i18n="register"
-                       asp-controller="Account"
-                       asp-action="Register">Create account</a>
-                }
-
-                <a class="account-link"
-                   data-i18n="favorites"
-                   asp-controller="Shop"
-                   asp-action="Favorites">♥ Favorites</a>
-
-                <a class="cartlink"
-                   asp-controller="Cart"
-                   asp-action="Index"
-                   aria-label="Shopping bag">
-
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M4 8h16l-1.5 13h-13L4 8ZM9 9V6a3 3 0 0 1 6 0v3" />
-                    </svg>
-
-                    <span class="cartcount">@count</span>
-                </a>
-
-                <div class="preferences">
-                    <button type="button"
-                            id="languageBtn"
-                            class="preference-btn"
-                            aria-label="Change language">
-                        EN
-                    </button>
-
-                    <button type="button"
-                            id="themeBtn"
-                            class="preference-btn"
-                            aria-label="Toggle dark mode">
-                        ☾
-                    </button>
-                </div>
-
-                <button class="hamburger"
-                        id="menuBtn"
-                        type="button"
-                        aria-label="Toggle menu"
-                        aria-expanded="false">☰</button>
-
-            </div>
-        </div>
-
-        <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
-
-            <a class="@(isHome ? "active" : "")"
-               aria-current="@(isHome ? "page" : null)"
-               data-i18n="home"
-               asp-controller="Home"
-               asp-action="Index">Home</a>
-
-            <a class="@(isShopIndex && string.IsNullOrEmpty(activeCategory) ? "active" : "")"
-               aria-current="@(isShopIndex && string.IsNullOrEmpty(activeCategory) ? "page" : null)"
-               data-i18n="shop"
-               asp-controller="Shop"
-               asp-action="Index">Shop all</a>
-
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                @if (User.IsInRole("Admin"))
-                {
-                    <a asp-controller="Admin"
-                       asp-action="Index"
-                       data-i18n="admin">Admin dashboard</a>
-                }
-                else
-                {
-                    <a asp-controller="Account"
-                       asp-action="Profile"
-                       data-i18n="profile">My profile</a>
-
-                    <a asp-controller="Account"
-                       asp-action="MyOrders"
-                       data-i18n="orders">My orders</a>
-                }
-
-                <form class="logout-form"
-                      asp-controller="Account"
-                      asp-action="Logout"
-                      method="post">
-                    <button type="submit" data-i18n="logout">Log out</button>
-                </form>
-            }
-            else
-            {
-                <a asp-controller="Account"
-                   asp-action="Login"
-                   data-i18n="login">Log in</a>
-
-                <a asp-controller="Account"
-                   asp-action="Register"
-                   data-i18n="register">Create account</a>
-            }
-
-            <a asp-controller="Shop"
-               asp-action="Favorites"
-               data-i18n="favorites">♥ Favorites</a>
-
-            @foreach (var category in categories)
-            {
-                var categoryLabel = category.Equals("Home", StringComparison.OrdinalIgnoreCase)
-                    ? "Furniture"
-                    : category;
-
-                var isActive = string.Equals(activeCategory, category, StringComparison.OrdinalIgnoreCase);
-
-                <a class="@(isActive ? "active" : "")"
-                   aria-current="@(isActive ? "page" : null)"
-                   asp-controller="Shop"
-                   asp-action="Index"
-                   asp-route-category="@category">@categoryLabel</a>
-            }
-
-        </nav>
+        }
     </header>
 
     <main>
         @RenderBody()
     </main>
 
-    <footer class="footer">
-        <div class="container">
-
-            <div class="footer-top">
-
-                <div>
-                    <a class="logo light" asp-controller="Home" asp-action="Index">
-                        NOVA<span>.</span>
-                    </a>
-
-                    <p data-i18n="footerDescription">
-                        Everyday essentials, exceptionally considered.
-                        <br />
-                        Discover your next favorite thing.
-                    </p>
+    @if (isAdmin)
+    {
+        <footer class="footer admin-footer">
+            <div class="container">
+                <div class="footer-bottom admin-footer-bottom">
+                    <span>© @DateTime.Now.Year NOVA. Store Administration</span>
+                    <span>NovaStore Management Console ✦</span>
                 </div>
+            </div>
+        </footer>
+    }
+    else
+    {
+        <footer class="footer">
+            <div class="container">
 
-                <div>
-                    <h4 data-i18n="explore">Explore</h4>
+                <div class="footer-top">
 
-                    <a asp-controller="Shop"
-                       asp-action="Index"
-                       data-i18n="allProducts">All products</a>
+                    <div>
+                        <a class="logo light" asp-controller="Home" asp-action="Index">
+                            NOVA<span>.</span>
+                        </a>
 
-                    <a asp-controller="Shop"
-                       asp-action="Index"
-                       asp-route-category="Electronics">Electronics</a>
-
-                    <a asp-controller="Shop"
-                       asp-action="Index"
-                       asp-route-category="Fashion">Fashion</a>
-                </div>
-
-                <div>
-                    <h4 data-i18n="support">Support</h4>
-
-                    <a href="mailto:hello@example.com"
-                       data-i18n="contact">Contact us</a>
-
-                    <a asp-controller="Cart"
-                       asp-action="Index"
-                       data-i18n="yourBag">Your bag</a>
-
-                    <a asp-controller="Admin"
-                       asp-action="Login">Store admin</a>
-                </div>
-
-                <div>
-                    <h4>Stay in the loop</h4>
-                    <p>Good things are coming. Follow our journey.</p>
-
-                    <div class="socials">
-                        <span>IG</span>
-                        <span>PIN</span>
-                        <span>FB</span>
+                        <p data-i18n="footerDescription">
+                            Everyday essentials, exceptionally considered.
+                            <br />
+                            Discover your next favorite thing.
+                        </p>
                     </div>
+
+                    <div>
+                        <h4 data-i18n="explore">Explore</h4>
+
+                        <a asp-controller="Shop"
+                           asp-action="Index"
+                           data-i18n="allProducts">All products</a>
+
+                        <a asp-controller="Shop"
+                           asp-action="Index"
+                           asp-route-category="Electronics">Electronics</a>
+
+                        <a asp-controller="Shop"
+                           asp-action="Index"
+                           asp-route-category="Fashion">Fashion</a>
+                    </div>
+
+                    <div>
+                        <h4 data-i18n="support">Support</h4>
+
+                        <a href="mailto:hello@example.com"
+                           data-i18n="contact">Contact us</a>
+
+                        <a asp-controller="Cart"
+                           asp-action="Index"
+                           data-i18n="yourBag">Your bag</a>
+
+                        <a asp-controller="Admin"
+                           asp-action="Login">Store admin</a>
+                    </div>
+
+                    <div>
+                        <h4>Stay in the loop</h4>
+                        <p>Good things are coming. Follow our journey.</p>
+
+                        <div class="socials">
+                            <span>IG</span>
+                            <span>PIN</span>
+                            <span>FB</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="footer-bottom">
+                    <span>© @DateTime.Now.Year NOVA. All rights reserved.</span>
+                    <span>Designed for the modern everyday ✦</span>
                 </div>
 
             </div>
-
-            <div class="footer-bottom">
-                <span>© @DateTime.Now.Year NOVA. All rights reserved.</span>
-                <span>Designed for the modern everyday ✦</span>
-            </div>
-
-        </div>
-    </footer>
+        </footer>
+    }
 
     @if (TempData["Toast"] != null)
     {
