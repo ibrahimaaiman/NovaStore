@@ -91,6 +91,8 @@ public class CheckoutController : Controller
 
         _store.AddOrder(order);
 
+        var allOrders = _store.Orders();
+
         foreach (var line in lines)
         {
             var item = _store.Find(line.Product.Id);
@@ -98,6 +100,18 @@ public class CheckoutController : Controller
             if (item != null)
             {
                 item.Stock -= line.Quantity;
+
+                var totalSold = allOrders
+                    .Where(o => !string.Equals(o.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+                    .SelectMany(o => o.Items)
+                    .Where(i => string.Equals(i.Name, item.Name, StringComparison.OrdinalIgnoreCase))
+                    .Sum(i => i.Quantity);
+
+                if (totalSold > 20)
+                {
+                    item.Badge = "BEST SELLER";
+                }
+
                 _store.Upsert(item);
             }
         }
