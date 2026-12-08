@@ -122,7 +122,8 @@ const translations = {
 
         // Shop
         shopBreadcrumb: "Shop",
-        shopHeading: "Find your next favorite.",
+        shopHeadingFirst: "Find your next",
+        shopHeadingSecond: "favorite.",
         shopDescription: "Explore thoughtful essentials made for everyday living.",
         categories: "Categories",
         filterNote: "Find exactly what you're looking for.",
@@ -134,7 +135,7 @@ const translations = {
         priceHighLow: "Price: High to Low",
         nameAZ: "Name: A to Z",
         under200: "Under 2000 EGP",
-over200: "Over 2000 EGP",
+        over200: "Over 2000 EGP",
         searchButton: "Search",
         noProductsFound: "No products found",
         tryAnotherSearch: "Try another search or adjust your filters.",
@@ -431,7 +432,8 @@ over200: "Over 2000 EGP",
 
         // Shop
         shopBreadcrumb: "المتجر",
-        shopHeading: "اعثر على منتجك المفضل القادم.",
+        shopHeadingFirst: "اعثر على منتجك",
+        shopHeadingSecond: "المفضل القادم.",
         shopDescription: "اكتشف منتجات مختارة بعناية لتناسب حياتك اليومية.",
         categories: "الأقسام",
         filterNote: "اعثر على ما تبحث عنه بسهولة.",
@@ -752,7 +754,10 @@ const translateProductBadges = (dictionary) => {
         "popular": "الأكثر شعبية",
         "top rated": "الأعلى تقييمًا",
         "exclusive": "حصري",
-        "hot": "الأكثر طلبًا"
+        "hot": "الأكثر طلبًا",
+        "out of stock": "غير متوفر",
+        "● out of stock": "غير متوفر",
+        "● غير متوفر": "غير متوفر"
     };
 
     const englishBadges = {
@@ -766,7 +771,10 @@ const translateProductBadges = (dictionary) => {
         "popular": "Popular",
         "top rated": "Top Rated",
         "exclusive": "Exclusive",
-        "hot": "Hot"
+        "hot": "Hot",
+        "out of stock": "Out of stock",
+        "● out of stock": "Out of stock",
+        "● غير متوفر": "Out of stock"
     };
 
     document.querySelectorAll('.product-badge').forEach((element) => {
@@ -871,33 +879,33 @@ const applyLanguage = (language) => {
         }
     });
 
-   translateOrderStatuses(dictionary);
-translatePaymentMethods(dictionary);
-translateProductBadges(dictionary);
-translateProductDescriptions(selectedLanguage);
+    translateOrderStatuses(dictionary);
+    translatePaymentMethods(dictionary);
+    translateProductBadges(dictionary);
+    translateProductDescriptions(selectedLanguage);
 
-// Update cart shipping message when the language changes
-const cartElement = document.getElementById('cart');
-const shippingMessage = cartElement?.querySelector('[data-shipping-message]');
+    // Update cart shipping message when the language changes
+    const cartElement = document.getElementById('cart');
+    const shippingMessage = cartElement?.querySelector('[data-shipping-message]');
 
-if (cartElement && shippingMessage) {
-    const subtotal = Number(shippingMessage.dataset.subtotal ?? 0);
-  const threshold = Number(cartElement.dataset.shippingThreshold ?? 1500);
+    if (cartElement && shippingMessage) {
+        const subtotal = Number(shippingMessage.dataset.subtotal ?? 0);
+        const threshold = Number(cartElement.dataset.shippingThreshold ?? 1500);
 
-const formattedAmount =
-    new Intl.NumberFormat('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    }).format(Math.max(0, threshold - subtotal)) +
-    (selectedLanguage === 'ar' ? ' ج.م' : ' EGP');
+        const formattedAmount =
+            new Intl.NumberFormat('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(Math.max(0, threshold - subtotal)) +
+            (selectedLanguage === 'ar' ? ' ج.م' : ' EGP');
 
-shippingMessage.textContent = subtotal >= threshold
-    ? dictionary.freeShippingUnlocked
-    : dictionary.addMoreForShipping.replaceAll(
-        '{amount}',
-        formattedAmount
-    );
-}
+        shippingMessage.textContent = subtotal >= threshold
+            ? dictionary.freeShippingUnlocked
+            : dictionary.addMoreForShipping.replaceAll(
+                '{amount}',
+                formattedAmount
+            );
+    }
 
     const languageButton = document.getElementById('languageBtn');
 
@@ -1036,9 +1044,9 @@ if (cart) {
         maximumFractionDigits: 2
     });
 
-  const formatEGP = (value) =>
-    `${numberFormat.format(value)} ${currentLanguage() === 'ar' ? 'ج.م' : 'EGP'}`;
-    
+    const formatEGP = (value) =>
+        `${numberFormat.format(value)} ${currentLanguage() === 'ar' ? 'ج.م' : 'EGP'}`;
+
     let updateTimer;
     let updateInFlight = false;
 
@@ -1175,15 +1183,15 @@ if (cart) {
             );
 
             const threshold = Number(cart.dataset.shippingThreshold);
-const shippingMessage = cart.querySelector('[data-shipping-message]');
+            const shippingMessage = cart.querySelector('[data-shipping-message]');
 
-shippingMessage.dataset.subtotal = String(result.subtotal);
+            shippingMessage.dataset.subtotal = String(result.subtotal);
 
-shippingMessage.textContent = result.subtotal >= threshold
-    ? translate('freeShippingUnlocked')
-    : translate('addMoreForShipping', {
-        amount: formatEGP(threshold - result.subtotal)
-    });
+            shippingMessage.textContent = result.subtotal >= threshold
+                ? translate('freeShippingUnlocked')
+                : translate('addMoreForShipping', {
+                    amount: formatEGP(threshold - result.subtotal)
+                });
 
             status.textContent = hasNewerInput
                 ? translate('savingQuantity')
