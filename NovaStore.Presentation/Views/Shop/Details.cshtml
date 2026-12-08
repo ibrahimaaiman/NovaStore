@@ -347,62 +347,75 @@
             </p>
         }
 
-        @foreach (var review in Model.Reviews)
-        {
-            <article class="review-card">
+   
+@foreach (var review in Model.Reviews)
+{
+    <article class="review-card">
 
-                <div class="review-byline">
+        <div class="review-card-header">
 
+            <div class="review-customer">
+                <div class="review-avatar">✦</div>
+
+                <div>
                     <strong>@review.CustomerName</strong>
-
-                    <span>@review.Rating / 5 ★</span>
 
                     <time datetime="@review.SubmittedAt.ToString("O")">
                         @review.SubmittedAt.ToLocalTime().ToString("d MMM yyyy")
                     </time>
-
                 </div>
+            </div>
 
-                <p>@review.Text</p>
+            <span class="review-rating">
+                @review.Rating / 5 ★
+            </span>
 
-                <span>
-                    @review.HelpfulCount
-                    <span data-i18n="foundHelpful">found this helpful</span>
+        </div>
+
+        <p class="review-text">@review.Text</p>
+
+        <div class="review-card-footer">
+
+            <span class="review-helpful-count">
+                ♡ @review.HelpfulCount
+                <span data-i18n="foundHelpful">found this helpful</span>
+            </span>
+
+            @if (Model.IsAuthenticated &&
+                 Model.CurrentCustomerId != review.CustomerId &&
+                 !review.HelpfulCustomerIds.Contains(Model.CurrentCustomerId!))
+            {
+                <form asp-action="Helpful" method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="reviewId"
+                           value="@review.Id" />
+
+                    <input type="hidden"
+                           name="productId"
+                           value="@product.Id" />
+
+                    <button class="review-helpful-btn"
+                            data-i18n="helpful">
+                        Helpful
+                    </button>
+
+                </form>
+            }
+            else if (Model.CurrentCustomerId is string voterId &&
+                     review.HelpfulCustomerIds.Contains(voterId))
+            {
+                <span class="review-voted" data-i18n="youFoundHelpful">
+                    You found this helpful
                 </span>
+            }
 
-                @if (Model.IsAuthenticated &&
-                     Model.CurrentCustomerId != review.CustomerId &&
-                     !review.HelpfulCustomerIds.Contains(Model.CurrentCustomerId!))
-                {
-                    <form asp-action="Helpful" method="post">
+        </div>
 
-                        @Html.AntiForgeryToken()
-
-                        <input type="hidden"
-                               name="reviewId"
-                               value="@review.Id" />
-
-                        <input type="hidden"
-                               name="productId"
-                               value="@product.Id" />
-
-                        <button class="text-link"
-                                data-i18n="helpful">
-                            Helpful
-                        </button>
-
-                    </form>
-                }
-                else if (Model.CurrentCustomerId is string voterId &&
-                         review.HelpfulCustomerIds.Contains(voterId))
-                {
-                    <span data-i18n="youFoundHelpful">
-                        You found this helpful
-                    </span>
-                }
-
-            </article>
-        }
+    </article>
+}
 
     </section>
 
