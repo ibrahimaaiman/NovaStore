@@ -1002,7 +1002,6 @@ html[data-theme="dark"] .stock.out-of-stock {
     cursor: not-allowed;
     background: var(--card-bg);
 }
-}
 
 /* =====================================
    NOVA - PREMIUM PRODUCT RATINGS
@@ -1303,5 +1302,151 @@ html[data-theme="dark"] .stock.out-of-stock {
 
     .detail-rating {
         align-items: flex-start;
+    }
+}
+
+/* =====================================
+   NOVA - PREMIUM ANIMATIONS
+===================================== */
+
+/* Announcement bar */
+.announcement {
+    background: linear-gradient(
+        110deg,
+        #19221b,
+        #293b2b,
+        #19221b
+    );
+    background-size: 200% 100%;
+    animation: announcementShine 7s ease-in-out infinite;
+}
+
+.announcement span {
+    display: inline-block;
+    animation: announcementPulse 2.5s ease-in-out infinite;
+}
+
+@keyframes announcementShine {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+@keyframes announcementPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .65; }
+}
+
+/* Hero entrance */
+.hero-copy {
+    animation: novaFadeUp .8s ease both;
+}
+
+.hero-visual {
+    animation: novaFadeIn 1s ease both;
+}
+
+.hero-orbit {
+    animation: novaFloat 4s ease-in-out infinite;
+}
+
+.hero-image-tag {
+    animation: novaFadeUp 1s .3s ease both;
+}
+
+/* Section headings */
+.section-heading {
+    animation: novaFadeUp .7s ease both;
+}
+
+/* Product cards */
+.product-card {
+    animation: novaFadeUp .65s ease both;
+    transition: transform .3s ease;
+}
+
+.product-card:hover {
+    transform: translateY(-7px);
+}
+
+.product-photo img {
+    transition: transform .65s cubic-bezier(.2,.7,.2,1);
+}
+
+.product-card:hover .product-photo img {
+    transform: scale(1.07);
+}
+
+/* Buttons */
+.btn,
+.add-round,
+.favorite-btn,
+.preference-btn {
+    transition:
+        transform .25s ease,
+        background-color .25s ease,
+        box-shadow .25s ease;
+}
+
+.btn:hover,
+.add-round:hover,
+.preference-btn:hover {
+    transform: translateY(-3px);
+}
+
+.btn:active,
+.add-round:active {
+    transform: scale(.97);
+}
+
+/* Benefits */
+.benefits > div {
+    transition: transform .3s ease;
+}
+
+.benefits > div:hover {
+    transform: translateY(-5px);
+}
+
+/* Newsletter */
+.newsletter {
+    position: relative;
+    overflow: hidden;
+}
+
+.newsletter h2 {
+    animation: novaFadeUp .8s ease both;
+}
+
+/* Shared animations */
+@keyframes novaFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(22px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes novaFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes novaFloat {
+    0%, 100% { transform: translateY(0) rotate(15deg); }
+    50% { transform: translateY(-12px) rotate(20deg); }
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
     }
 }
