@@ -6,6 +6,7 @@
     var related = (List<Product>)ViewBag.Related;
     var favoriteIds = ViewBag.FavoriteProductIds as List<int> ?? new List<int>();
     bool isFavorite = favoriteIds.Contains(product.Id);
+    bool isOutOfStock = product.Stock <= 0;
 }
 
 <div class="container detail-page">
@@ -21,7 +22,11 @@
         <div class="detail-photo">
             <img src="@product.Image" alt="@product.Name" />
 
-            @if (!string.IsNullOrEmpty(product.Badge))
+            @if (isOutOfStock)
+            {
+                <span class="product-badge out-of-stock" data-i18n="outOfStock">Out of stock</span>
+            }
+            else if (!string.IsNullOrEmpty(product.Badge))
             {
                 <span class="product-badge">@product.Badge</span>
             }
@@ -67,26 +72,25 @@
                 }
             </div>
 
-            
-<div class="detail-prices">
-    <b>
-        @product.Price.ToString("N2")
-        <span data-i18n="currencyLabel">EGP</span>
-    </b>
+            <div class="detail-prices">
+                <b>
+                    @product.Price.ToString("N2")
+                    <span data-i18n="currencyLabel">EGP</span>
+                </b>
 
-    @if (product.OldPrice > product.Price)
-    {
-        <del>
-            @product.OldPrice.ToString("N2")
-            <span data-i18n="currencyLabel">EGP</span>
-        </del>
+                @if (product.OldPrice > product.Price)
+                {
+                    <del>
+                        @product.OldPrice.ToString("N2")
+                        <span data-i18n="currencyLabel">EGP</span>
+                    </del>
 
-        <span class="sale">
-            <span data-i18n="save">SAVE</span>
-            @Math.Round((product.OldPrice - product.Price) / product.OldPrice * 100)%
-        </span>
-    }
-</div>
+                    <span class="sale">
+                        <span data-i18n="save">SAVE</span>
+                        @Math.Round((product.OldPrice - product.Price) / product.OldPrice * 100)%
+                    </span>
+                }
+            </div>
 
             <p class="detail-description"
                data-product-description
@@ -95,8 +99,8 @@
 
             <div class="detail-rule"></div>
 
-            <div class="stock">
-                @if (product.Stock > 0)
+            <div class="stock @(isOutOfStock ? "out-of-stock" : "")">
+                @if (!isOutOfStock)
                 {
                     <span data-i18n="inStock">● In stock — ready to ship</span>
                 }
@@ -124,11 +128,12 @@
                            type="text"
                            name="quantity"
                            inputmode="numeric"
-                           value="1" />
+                           value="1"
+                           @(isOutOfStock ? "disabled" : null) />
 
                     <button class="btn btn-dark"
                             data-i18n="addToBag"
-                            @(product.Stock <= 0 ? "disabled" : null)>
+                            @(isOutOfStock ? "disabled" : null)>
                         Add to bag <span>↗</span>
                     </button>
 
