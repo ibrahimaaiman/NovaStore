@@ -7,6 +7,8 @@
     var favoriteIds = ViewBag.FavoriteProductIds as List<int> ?? new List<int>();
     bool isFavorite = favoriteIds.Contains(product.Id);
     bool isOutOfStock = product.Stock <= 0;
+    bool isBestSeller = string.Equals(product.Badge?.Trim(), "BEST SELLER", StringComparison.OrdinalIgnoreCase);
+    bool isNewProduct = string.Equals(product.Badge?.Trim(), "NEW", StringComparison.OrdinalIgnoreCase);
 }
 
 <div class="container detail-page">
@@ -26,9 +28,13 @@
             {
                 <span class="product-badge out-of-stock" data-i18n="outOfStock">Out of stock</span>
             }
-            else if (!string.IsNullOrEmpty(product.Badge))
+            else if (isBestSeller)
             {
-                <span class="product-badge">@product.Badge</span>
+                <span class="product-badge best-seller-badge">BEST SELLER</span>
+            }
+            else if (isNewProduct)
+            {
+                <span class="product-badge">NEW</span>
             }
         </div>
 
@@ -38,48 +44,48 @@
 
             <h1>@product.Name</h1>
 
-           <div class="detail-rating">
+            <div class="detail-rating">
 
-    <div class="detail-rating-info">
-        <span class="detail-rating-stars" aria-label="Customer rating">
-            ★★★★★
-        </span>
+                <div class="detail-rating-info">
+                    <span class="detail-rating-stars" aria-label="Customer rating">
+                        ★★★★★
+                    </span>
 
-        @if (Model.Rating.Total == 0)
-        {
-            <span class="detail-rating-empty" data-i18n="noReviewsYet">
-                No reviews yet
-            </span>
-        }
-        else
-        {
-            <strong>@Model.Rating.Average.ToString("0.0")</strong>
+                    @if (Model.Rating.Total == 0)
+                    {
+                        <span class="detail-rating-empty" data-i18n="noReviewsYet">
+                            No reviews yet
+                        </span>
+                    }
+                    else
+                    {
+                        <strong>@Model.Rating.Average.ToString("0.0")</strong>
 
-            <span class="detail-rating-count">
-                (@Model.Rating.Total
-                <span data-i18n="reviews">reviews</span>)
-            </span>
-        }
-    </div>
+                        <span class="detail-rating-count">
+                            (@Model.Rating.Total
+                            <span data-i18n="reviews">reviews</span>)
+                        </span>
+                    }
+                </div>
 
-    @if (Model.IsAuthenticated && !Model.HasReviewed)
-    {
-        <a class="detail-rating-link"
-           href="#review-form"
-           data-i18n="writeReview">
-            Write a review
-        </a>
-    }
-    else
-    {
-        <a class="detail-rating-link"
-           href="#reviews"
-           data-i18n="readReviews">
-            Read reviews
-        </a>
-    }
+                @if (Model.IsAuthenticated && !Model.HasReviewed)
+                {
+                    <a class="detail-rating-link"
+                       href="#review-form"
+                       data-i18n="writeReview">
+                        Write a review
+                    </a>
+                }
+                else
+                {
+                    <a class="detail-rating-link"
+                       href="#reviews"
+                       data-i18n="readReviews">
+                        Read reviews
+                    </a>
+                }
 
-</div>
+            </div>
 
             <div class="detail-prices">
                 <b>
@@ -131,41 +137,42 @@
 
                 <label for="qty" data-i18n="quantity">Quantity</label>
 
-               
-<div class="buy-row">
+                <div class="buy-row">
 
-    <div class="quantity-control">
-        <button type="button"
-                class="quantity-btn"
-                onclick="changeQuantity(-1)"
-                aria-label="Decrease quantity">
-            −
-        </button>
+                    <div class="quantity-control">
+                        <button type="button"
+                                class="quantity-btn"
+                                onclick="changeQuantity(-1)"
+                                aria-label="Decrease quantity"
+                                @(isOutOfStock ? "disabled" : null)>
+                            −
+                        </button>
 
-        <input id="qty"
-               type="number"
-               name="quantity"
-               min="1"
-               max="@Math.Max(1, product.Stock)"
-               step="1"
-               value="1"
-               @(isOutOfStock ? "disabled" : null) />
+                        <input id="qty"
+                               type="number"
+                               name="quantity"
+                               min="1"
+                               max="@Math.Max(1, product.Stock)"
+                               step="1"
+                               value="1"
+                               @(isOutOfStock ? "disabled" : null) />
 
-        <button type="button"
-                class="quantity-btn"
-                onclick="changeQuantity(1)"
-                aria-label="Increase quantity">
-            +
-        </button>
-    </div>
+                        <button type="button"
+                                class="quantity-btn"
+                                onclick="changeQuantity(1)"
+                                aria-label="Increase quantity"
+                                @(isOutOfStock ? "disabled" : null)>
+                            +
+                        </button>
+                    </div>
 
-    <button class="btn btn-dark"
-            data-i18n="addToBag"
-            @(isOutOfStock ? "disabled" : null)>
-        Add to bag <span>↗</span>
-    </button>
+                    <button class="btn btn-dark"
+                            data-i18n="addToBag"
+                            @(isOutOfStock ? "disabled" : null)>
+                        Add to bag <span>↗</span>
+                    </button>
 
-</div>
+                </div>
 
             </form>
 
@@ -223,89 +230,53 @@
             </div>
         </div>
 
+        @if (TempData["ReviewError"] is string reviewError)
+        {
+            <p class="validation">@reviewError</p>
+        }
+
         <div class="review-summary">
 
-            <strong>
-                @(Model.Rating.Total == 0
-                    ? "—"
-                    : Model.Rating.Average.ToString("0.0"))
-            </strong>
+            <div class="rating-overview">
 
-            <span>
-                ★★★★★
-                <br />
-                @Model.Rating.Total
-                <span data-i18n="reviewCount">review(s)</span>
-            </span>
+                <strong class="rating-average">
+                    @(Model.Rating.Total == 0
+                        ? "—"
+                        : Model.Rating.Average.ToString("0.0"))
+                </strong>
+
+                <div class="rating-overview-stars">★★★★★</div>
+
+                <span class="rating-total">
+                    @Model.Rating.Total
+                    <span data-i18n="reviewCount">review(s)</span>
+                </span>
+
+            </div>
 
             <div class="rating-breakdown">
 
                 @for (var stars = 5; stars >= 1; stars--)
                 {
                     var count = Model.Rating.Counts[stars - 1];
+                    var percentage = Model.Rating.Percentages[stars - 1];
 
-                    <div>
-                        @stars ★
+                    <div class="rating-row">
 
-                        <progress max="100"
-                                  value="@Model.Rating.Percentages[stars - 1]">
-                        </progress>
+                        <span class="rating-label">@stars ★</span>
 
-                        @count
+                        <div class="rating-track">
+                            <span style="width: @(percentage)%"></span>
+                        </div>
+
+                        <strong class="rating-count">@count</strong>
+
                     </div>
                 }
 
             </div>
+
         </div>
-
-        @if (TempData["ReviewError"] is string reviewError)
-        {
-            <p class="validation">@reviewError</p>
-        }
-
-<div class="review-summary">
-
-    <div class="rating-overview">
-
-        <strong class="rating-average">
-            @(Model.Rating.Total == 0
-                ? "—"
-                : Model.Rating.Average.ToString("0.0"))
-        </strong>
-
-        <div class="rating-overview-stars">★★★★★</div>
-
-        <span class="rating-total">
-            @Model.Rating.Total
-            <span data-i18n="reviewCount">review(s)</span>
-        </span>
-
-    </div>
-
-    <div class="rating-breakdown">
-
-        @for (var stars = 5; stars >= 1; stars--)
-        {
-            var count = Model.Rating.Counts[stars - 1];
-            var percentage = Model.Rating.Percentages[stars - 1];
-
-            <div class="rating-row">
-
-                <span class="rating-label">@stars ★</span>
-
-                <div class="rating-track">
-                    <span style="width: @(percentage)%"></span>
-                </div>
-
-                <strong class="rating-count">@count</strong>
-
-            </div>
-        }
-
-    </div>
-
-</div>
-
 
         @if (Model.IsAuthenticated && !Model.HasReviewed)
         {
@@ -391,75 +362,74 @@
             </p>
         }
 
-   
-@foreach (var review in Model.Reviews)
-{
-    <article class="review-card">
+        @foreach (var review in Model.Reviews)
+        {
+            <article class="review-card">
 
-        <div class="review-card-header">
+                <div class="review-card-header">
 
-            <div class="review-customer">
-                <div class="review-avatar">✦</div>
+                    <div class="review-customer">
+                        <div class="review-avatar">✦</div>
 
-                <div>
-                    <strong>@review.CustomerName</strong>
+                        <div>
+                            <strong>@review.CustomerName</strong>
 
-                    <time datetime="@review.SubmittedAt.ToString("O")">
-                        @review.SubmittedAt.ToLocalTime().ToString("d MMM yyyy")
-                    </time>
+                            <time datetime="@review.SubmittedAt.ToString("O")">
+                                @review.SubmittedAt.ToLocalTime().ToString("d MMM yyyy")
+                            </time>
+                        </div>
+                    </div>
+
+                    <span class="review-rating">
+                        @review.Rating / 5 ★
+                    </span>
+
                 </div>
-            </div>
 
-            <span class="review-rating">
-                @review.Rating / 5 ★
-            </span>
+                <p class="review-text">@review.Text</p>
 
-        </div>
+                <div class="review-card-footer">
 
-        <p class="review-text">@review.Text</p>
+                    <span class="review-helpful-count">
+                        ♡ @review.HelpfulCount
+                        <span data-i18n="foundHelpful">found this helpful</span>
+                    </span>
 
-        <div class="review-card-footer">
+                    @if (Model.IsAuthenticated &&
+                         Model.CurrentCustomerId != review.CustomerId &&
+                         !review.HelpfulCustomerIds.Contains(Model.CurrentCustomerId!))
+                    {
+                        <form asp-action="Helpful" method="post">
 
-            <span class="review-helpful-count">
-                ♡ @review.HelpfulCount
-                <span data-i18n="foundHelpful">found this helpful</span>
-            </span>
+                            @Html.AntiForgeryToken()
 
-            @if (Model.IsAuthenticated &&
-                 Model.CurrentCustomerId != review.CustomerId &&
-                 !review.HelpfulCustomerIds.Contains(Model.CurrentCustomerId!))
-            {
-                <form asp-action="Helpful" method="post">
+                            <input type="hidden"
+                                   name="reviewId"
+                                   value="@review.Id" />
 
-                    @Html.AntiForgeryToken()
+                            <input type="hidden"
+                                   name="productId"
+                                   value="@product.Id" />
 
-                    <input type="hidden"
-                           name="reviewId"
-                           value="@review.Id" />
+                            <button class="review-helpful-btn"
+                                    data-i18n="helpful">
+                                Helpful
+                            </button>
 
-                    <input type="hidden"
-                           name="productId"
-                           value="@product.Id" />
+                        </form>
+                    }
+                    else if (Model.CurrentCustomerId is string voterId &&
+                             review.HelpfulCustomerIds.Contains(voterId))
+                    {
+                        <span class="review-voted" data-i18n="youFoundHelpful">
+                            You found this helpful
+                        </span>
+                    }
 
-                    <button class="review-helpful-btn"
-                            data-i18n="helpful">
-                        Helpful
-                    </button>
+                </div>
 
-                </form>
-            }
-            else if (Model.CurrentCustomerId is string voterId &&
-                     review.HelpfulCustomerIds.Contains(voterId))
-            {
-                <span class="review-voted" data-i18n="youFoundHelpful">
-                    You found this helpful
-                </span>
-            }
-
-        </div>
-
-    </article>
-}
+            </article>
+        }
 
     </section>
 
@@ -501,59 +471,3 @@
     }
 
 </div>
-/* NOVA - Product Details Dark Mode Fix */
-
-html[data-theme="dark"] .detail-rating,
-html[data-theme="dark"] .review-summary,
-html[data-theme="dark"] .review-card {
-    background: #000 !important;
-    color: #fff !important;
-    border-color: #444 !important;
-}
-
-html[data-theme="dark"] .detail-rating *,
-html[data-theme="dark"] .review-summary *,
-html[data-theme="dark"] .review-card * {
-    color: #fff;
-}
-
-html[data-theme="dark"] .rating-track {
-    background: #333 !important;
-}
-
-html[data-theme="dark"] .rating-track span {
-    background: #fff !important;
-}
-
-html[data-theme="dark"] .review-card-footer {
-    border-color: #444 !important;
-}
-
-html[data-theme="dark"] .review-avatar {
-    background: #222 !important;
-    color: #fff !important;
-}
-
-/* Quantity + and - */
-
-html[data-theme="dark"] .quantity-control {
-    background: #000 !important;
-    border: 1px solid #444 !important;
-}
-
-html[data-theme="dark"] .quantity-btn {
-    background: #000 !important;
-    color: #fff !important;
-    border: 0 !important;
-}
-
-html[data-theme="dark"] .quantity-control input {
-    background: #000 !important;
-    color: #fff !important;
-    border: 0 !important;
-}
-
-html[data-theme="dark"] .quantity-btn:hover {
-    background: #222 !important;
-    color: #fff !important;
-}
