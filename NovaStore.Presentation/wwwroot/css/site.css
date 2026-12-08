@@ -1450,3 +1450,55 @@ html[data-theme="dark"] .stock.out-of-stock {
         transition-duration: .01ms !important;
     }
 }
+/* NOVA - Moving Announcement */
+.announcement {
+    overflow: hidden;
+    white-space: nowrap;
+    background: #1c261e;
+    color: #fff;
+    padding: 11px 0;
+}
+
+.announcement-track {
+    display: flex;
+    width: max-content;
+    animation: announcementMove 22s linear infinite;
+}
+
+.announcement-track span {
+    flex: 0 0 auto;
+    display: inline-block;
+    padding: 0 55px;
+    margin-left: 0;
+    color: var(--accent);
+    font-size: 12px;
+    letter-spacing: .07em;
+}
+
+@keyframes announcementMove {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+html[dir="rtl"] .announcement-track {
+    animation-name: announcementMoveRTL;
+}
+
+@keyframes announcementMoveRTL {
+    from {
+        transform: translateX(-50%);
+    }
+    to {
+        transform: translateX(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .announcement-track {
+        animation: none;
+    }
+}
