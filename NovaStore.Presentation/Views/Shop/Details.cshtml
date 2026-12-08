@@ -501,3 +501,67 @@
     }
 
 </div>
+/* NOVA - Product Details Dark Mode Fix */
+
+html[data-theme="dark"] .review-summary,
+html[data-theme="dark"] .review-card {
+    background: #202820;
+    color: #f5f5ef;
+    border-color: #394439;
+}
+
+html[data-theme="dark"] .review-summary strong,
+html[data-theme="dark"] .review-card strong,
+html[data-theme="dark"] .review-text,
+html[data-theme="dark"] .rating-total,
+html[data-theme="dark"] .rating-label,
+html[data-theme="dark"] .rating-count,
+html[data-theme="dark"] .review-card-header time,
+html[data-theme="dark"] .review-helpful-count {
+    color: #f5f5ef;
+}
+
+html[data-theme="dark"] .rating-track {
+    background: #394439;
+}
+
+html[data-theme="dark"] .rating-track span {
+    background: var(--accent);
+}
+
+html[data-theme="dark"] .review-card-footer {
+    border-color: #394439;
+}
+
+html[data-theme="dark"] .review-avatar {
+    background: #303d30;
+    color: var(--accent);
+}
+
+/* Quantity Controls */
+
+html[data-theme="dark"] .quantity-control {
+    background: #202820;
+    border: 1px solid #465246;
+}
+
+html[data-theme="dark"] .quantity-btn {
+    background: #202820;
+    color: #f5f5ef;
+    border-color: #465246;
+}
+
+html[data-theme="dark"] .quantity-control input {
+    background: #202820;
+    color: #f5f5ef;
+    border-color: #465246;
+}
+
+html[data-theme="dark"] .quantity-btn:hover {
+    background: #303d30;
+    color: var(--accent);
+}
+
+html[data-theme="dark"] .quantity-control input:disabled {
+    opacity: 0.6;
+}
