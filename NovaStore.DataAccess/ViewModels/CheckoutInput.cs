@@ -1,4 +1,3 @@
-
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -9,6 +8,38 @@ namespace NovaStore.DataAccess.ViewModels;
 
 public class CheckoutInput : IValidatableObject
 {
+    private static readonly HashSet<string> AllowedGovernorates =
+        new(StringComparer.Ordinal)
+        {
+            "Cairo",
+            "Giza",
+            "Qalyubia",
+            "Alexandria",
+            "Beheira",
+            "Kafr El Sheikh",
+            "Gharbia",
+            "Monufia",
+            "Dakahlia",
+            "Damietta",
+            "Sharqia",
+            "Port Said",
+            "Ismailia",
+            "Suez",
+            "North Sinai",
+            "South Sinai",
+            "Red Sea",
+            "Matrouh",
+            "Fayoum",
+            "Beni Suef",
+            "Minya",
+            "Assiut",
+            "Sohag",
+            "Qena",
+            "Luxor",
+            "Aswan",
+            "New Valley"
+        };
+
     [Required(ErrorMessage = "Please enter your full name.")]
     [StringLength(80, MinimumLength = 2,
         ErrorMessage = "Name must be between 2 and 80 characters.")]
@@ -23,6 +54,9 @@ public class CheckoutInput : IValidatableObject
     [RegularExpression(@"^01[0125]\d{8}$",
         ErrorMessage = "Enter a valid Egyptian phone number.")]
     public string Phone { get; set; } = "";
+
+    [Required(ErrorMessage = "Please select your governorate.")]
+    public string Governorate { get; set; } = "";
 
     [Required(ErrorMessage = "Please enter your delivery address.")]
     [StringLength(300)]
@@ -61,6 +95,14 @@ public class CheckoutInput : IValidatableObject
     public IEnumerable<ValidationResult> Validate(
         ValidationContext context)
     {
+        if (string.IsNullOrWhiteSpace(Governorate) ||
+            !AllowedGovernorates.Contains(Governorate))
+        {
+            yield return new ValidationResult(
+                "Please select a valid governorate.",
+                new[] { nameof(Governorate) });
+        }
+
         if (PaymentMethod == "Card")
         {
             if (string.IsNullOrWhiteSpace(CardholderName) ||
