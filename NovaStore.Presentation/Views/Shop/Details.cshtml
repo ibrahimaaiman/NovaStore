@@ -263,6 +263,50 @@
             <p class="validation">@reviewError</p>
         }
 
+<div class="review-summary">
+
+    <div class="rating-overview">
+
+        <strong class="rating-average">
+            @(Model.Rating.Total == 0
+                ? "—"
+                : Model.Rating.Average.ToString("0.0"))
+        </strong>
+
+        <div class="rating-overview-stars">★★★★★</div>
+
+        <span class="rating-total">
+            @Model.Rating.Total
+            <span data-i18n="reviewCount">review(s)</span>
+        </span>
+
+    </div>
+
+    <div class="rating-breakdown">
+
+        @for (var stars = 5; stars >= 1; stars--)
+        {
+            var count = Model.Rating.Counts[stars - 1];
+            var percentage = Model.Rating.Percentages[stars - 1];
+
+            <div class="rating-row">
+
+                <span class="rating-label">@stars ★</span>
+
+                <div class="rating-track">
+                    <span style="width: @(percentage)%"></span>
+                </div>
+
+                <strong class="rating-count">@count</strong>
+
+            </div>
+        }
+
+    </div>
+
+</div>
+
+
         @if (Model.IsAuthenticated && !Model.HasReviewed)
         {
             <form asp-action="AddReview"
