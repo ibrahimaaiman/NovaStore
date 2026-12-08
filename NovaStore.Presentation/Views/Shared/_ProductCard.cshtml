@@ -3,9 +3,10 @@
 @{
     var favoriteIds = ViewBag.FavoriteProductIds as List<int> ?? new List<int>();
     bool isFavorite = favoriteIds.Contains(Model.Id);
+    bool isOutOfStock = Model.Stock <= 0;
 }
 
-<article class="product-card">
+<article class="product-card @(isOutOfStock ? "out-of-stock" : "")">
     <a asp-controller="Shop"
        asp-action="Details"
        asp-route-id="@Model.Id"
@@ -13,7 +14,13 @@
 
         <img src="@Model.Image" alt="@Model.Name" loading="lazy" />
 
-        @if (!string.IsNullOrWhiteSpace(Model.Badge))
+        @if (isOutOfStock)
+        {
+            <span class="product-badge out-of-stock-badge" data-i18n="outOfStock">
+                Out of Stock
+            </span>
+        }
+        else if (!string.IsNullOrWhiteSpace(Model.Badge))
         {
             <span class="product-badge"
                   style="background-color: #168AFF !important; color: #ffffff !important;">
@@ -96,10 +103,10 @@
                    value="@Context.Request.Path@Context.Request.QueryString" />
 
             <button class="add-round"
-                    aria-label="Add @Model.Name to cart"
-                    title="Add to bag"
-                    data-i18n-title="addToBag"
-                    @(Model.Stock <= 0 ? "disabled" : null)>
+                    aria-label="@(isOutOfStock ? $"{Model.Name} is out of stock" : $"Add {Model.Name} to cart")"
+                    title="@(isOutOfStock ? "Out of stock" : "Add to bag")"
+                    data-i18n-title="@(isOutOfStock ? "outOfStock" : "addToBag")"
+                    @(isOutOfStock ? "disabled" : null)>
                 +
             </button>
         </form>
