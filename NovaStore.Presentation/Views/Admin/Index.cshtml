@@ -2,60 +2,332 @@
 
 @{
     ViewData["Title"] = "Admin dashboard";
-    var orders = (List<Order>)ViewBag.Orders;
+    var orders = ViewBag.Orders as List<Order> ?? new List<Order>();
+    var categories = ViewBag.Categories as List<Category> ?? new List<Category>();
+    var outOfStockCount = Model.Count(p => p.Stock <= 0);
+    var newOrdersCount = orders.Count(o => o.Status == "New");
 }
 
 <div class="container admin-page">
-    <div class="section-heading">
+    <div class="admin-hero-bar">
         <div>
             <div class="eyebrow" data-i18n="storeManagement">STORE MANAGEMENT</div>
-
             <h1>
                 <span data-i18n="admin">Admin</span>
                 <em data-i18n="dashboard">dashboard.</em>
             </h1>
         </div>
 
-        <div>
-            <a class="btn btn-dark" asp-action="Edit">
+        <div class="admin-toolbar-actions">
+            <button type="button"
+                    class="btn btn-dark"
+                    data-toggle-panel="quickAddProductPanel">
                 <span data-i18n="addProduct">+ Add product</span>
-            </a>
+            </button>
+
+            <button type="button"
+                    class="btn btn-light"
+                    data-toggle-panel="quickAddCategoryPanel">
+                <span data-i18n="addCategory">+ Add category</span>
+            </button>
 
             <a class="text-link" asp-action="Categories" data-i18n="manageCategories">
                 Manage categories
             </a>
-
-            <form asp-action="Logout" method="post" class="inline">
-                <button class="text-link" type="submit" data-i18n="logout">
-                    Log out
-                </button>
-            </form>
         </div>
     </div>
 
-    <div class="stats">
-        <div>
+    @if (TempData["CategoryError"] is string catError)
+    {
+        <div class="admin-alert-error">@catError</div>
+    }
+
+    <!-- KPI STATS -->
+    <div class="stats admin-stats-4">
+        <div class="stat-card">
             <span data-i18n="products">PRODUCTS</span>
             <b>@Model.Count</b>
+            <small>@outOfStockCount <span data-i18n="outOfStockLabel">out of stock</span></small>
         </div>
 
-        <div>
+        <div class="stat-card">
+            <span data-i18n="categories">CATEGORIES</span>
+            <b>@categories.Count</b>
+            <small><a asp-action="Categories" data-i18n="manageCategories">Manage categories</a></small>
+        </div>
+
+        <div class="stat-card">
             <span data-i18n="orders">ORDERS</span>
             <b>@orders.Count</b>
+            <small>@newOrdersCount <span data-i18n="newOrdersLabel">new orders</span></small>
         </div>
 
-        <div>
+        <div class="stat-card stat-card-accent">
             <span data-i18n="revenue">REVENUE</span>
             <b>
                 @orders.Where(x => x.Status != "Cancelled").Sum(x => x.Total).ToString("N2")
                 <span data-i18n="currencyLabel">EGP</span>
             </b>
+            <small data-i18n="completedRevenueNote">Excluding cancelled orders</small>
         </div>
     </div>
 
-    <h2 data-i18n="products">Products</h2>
+    <!-- QUICK ADD CATEGORY PANEL -->
+    <section id="quickAddCategoryPanel" class="admin-quick-panel" hidden>
+        <div class="admin-panel-head">
+            <div>
+                <span class="eyebrow" data-i18n="categories">CATEGORIES</span>
+                <h2 data-i18n="addCategory">Add category</h2>
+            </div>
+            <button type="button" class="admin-close-btn" data-close-panel="quickAddCategoryPanel">✕</button>
+        </div>
 
-    <div class="table-wrap">
+        <form asp-action="AddCategory" method="post" class="checkout-form" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@Url.Action("Index", "Admin")" />
+
+            <div class="form-grid">
+                <label>
+                    <span data-i18n="name">Name</span>
+                    <input name="Name" placeholder="e.g. Watches, Smart Home..." required />
+                </label>
+
+                <label>
+                    <span data-i18n="description">Description</span>
+                    <input name="Description" placeholder="Short description for this category..." />
+                </label>
+            </div>
+
+            <div class="admin-form-footer">
+                <button class="btn btn-dark" type="submit">
+                    <span data-i18n="addCategory">Add category</span> ↗
+                </button>
+                <button type="button" class="text-link" data-close-panel="quickAddCategoryPanel" data-i18n="cancel">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- QUICK ADD PRODUCT PANEL -->
+    <section id="quickAddProductPanel" class="admin-quick-panel" hidden>
+        <div class="admin-panel-head">
+            <div>
+                <span class="eyebrow" data-i18n="products">PRODUCTS</span>
+                <h2>
+                    <span data-i18n="addProductAction">Add a</span>
+                    <em data-i18n="product">product.</em>
+                </h2>
+            </div>
+            <button type="button" class="admin-close-btn" data-close-panel="quickAddProductPanel">✕</button>
+        </div>
+
+        <div class="admin-auto-badge-note">
+            ✦ <span data-i18n="autoNewBadgeNote">Newly added products automatically receive the <strong>NEW</strong> badge.</span>
+        </div>
+
+        <form asp-action="Edit" method="post" enctype="multipart/form-data" class="checkout-form" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="0" />
+
+            <div class="form-grid">
+                <label>
+                    <span data-i18n="name">Name</span>
+                    <input name="Name" required placeholder="Product name..." />
+                </label>
+
+                <label>
+                    <span data-i18n="category">Category</span>
+                    <select name="Category" required>
+                        <option value="" data-i18n="chooseCategory">Choose a category</option>
+                        @foreach (var category in categories)
+                        {
+                            <option value="@category.Name">@category.Name</option>
+                        }
+                    </select>
+                </label>
+
+                <label>
+                    <span data-i18n="priceWithCurrency">Price (EGP)</span>
+                    <input name="Price" type="number" step="0.01" min="0" required placeholder="0.00" />
+                </label>
+
+                <label>
+                    <span data-i18n="oldPrice">Old price (EGP)</span>
+                    <input name="OldPrice" type="number" step="0.01" min="0" value="0" />
+                </label>
+
+                <label>
+                    <span data-i18n="productImage">Product image</span>
+                    <div class="file-upload-box">
+                        <input type="file"
+                               name="imageFile"
+                               accept=".jpg,.jpeg,.png,.webp,.gif,image/*"
+                               onchange="previewUploadedImage(this, 'quickProductPreview')" />
+                        <img id="quickProductPreview" class="upload-preview-thumb" alt="Preview" hidden />
+                    </div>
+                </label>
+
+                <label>
+                    <span data-i18n="stock">Stock</span>
+                    <input name="Stock" type="number" min="0" value="20" required />
+                </label>
+
+                <label>
+                    <span data-i18n="rating">Rating</span>
+                    <input name="Rating" type="number" step="0.1" min="0" max="5" value="4.8" />
+                </label>
+
+                <label class="checklabel admin-featured-check">
+                    <input name="Featured" type="checkbox" value="true" />
+                    <span data-i18n="featuredProduct">Featured product</span>
+                </label>
+
+                <label class="wide">
+                    <span data-i18n="description">Description</span>
+                    <textarea name="Description" rows="3" placeholder="Product description..."></textarea>
+                </label>
+            </div>
+
+            <div class="admin-form-footer">
+                <button class="btn btn-dark" type="submit">
+                    <span data-i18n="saveProduct">Save product</span> ↗
+                </button>
+                <button type="button" class="text-link" data-close-panel="quickAddProductPanel" data-i18n="cancel">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- CUSTOMER ORDERS & PURCHASED ITEMS -->
+    <div class="admin-section-header">
+        <h2 data-i18n="recentOrders">Customer orders</h2>
+        <span class="admin-count-pill">@orders.Count <span data-i18n="orders">orders</span></span>
+    </div>
+
+    @if (orders.Count == 0)
+    {
+        <div class="admin-empty-box">
+            <p data-i18n="noOrdersYet">No orders recorded yet.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap admin-card-table">
+            <table class="admin-table admin-orders-table">
+                <thead>
+                    <tr>
+                        <th data-i18n="order">Order ID</th>
+                        <th data-i18n="customer">Customer</th>
+                        <th data-i18n="purchasedItems">Purchased items</th>
+                        <th data-i18n="total">Total</th>
+                        <th data-i18n="status">Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var o in orders)
+                    {
+                        <tr>
+                            <td class="order-id-cell">
+                                <strong class="order-code">#@o.Id</strong>
+                                <small class="order-date">@o.CreatedAt.ToLocalTime().ToString("dd MMM yyyy · hh:mm tt")</small>
+                                @if (!string.IsNullOrWhiteSpace(o.Customer?.PaymentMethod))
+                                {
+                                    <span class="payment-pill" data-payment-method="@o.Customer.PaymentMethod">
+                                        @o.Customer.PaymentMethod
+                                    </span>
+                                }
+                            </td>
+
+                            <td class="order-customer-cell">
+                                <strong>@o.Customer?.FullName</strong>
+                                <small>
+                                    @o.Customer?.Phone
+                                    @if (!string.IsNullOrWhiteSpace(o.Customer?.Email))
+                                    {
+                                        <span> · @o.Customer.Email</span>
+                                    }
+                                    <br />
+                                    @o.Customer?.Address, @o.Customer?.City
+                                    @if (!string.IsNullOrWhiteSpace(o.Customer?.Governorate))
+                                    {
+                                        <span> (@o.Customer.Governorate)</span>
+                                    }
+                                </small>
+                            </td>
+
+                            <td class="order-items-cell">
+                                @if (o.Items != null && o.Items.Count > 0)
+                                {
+                                    <div class="admin-order-items-list">
+                                        @foreach (var line in o.Items)
+                                        {
+                                            <div class="admin-order-item-chip">
+                                                @if (!string.IsNullOrWhiteSpace(line.Image))
+                                                {
+                                                    <img src="@line.Image" alt="@line.Name" />
+                                                }
+                                                <div class="admin-order-item-info">
+                                                    <span class="item-name">@line.Name</span>
+                                                    <small>
+                                                        @line.Quantity × @line.Price.ToString("N2")
+                                                        <span data-i18n="currencyLabel">EGP</span>
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <small class="muted-text" data-i18n="noItemsRecorded">No line items recorded</small>
+                                }
+                            </td>
+
+                            <td class="order-total-cell">
+                                <strong>
+                                    @o.Total.ToString("N2")
+                                    <span data-i18n="currencyLabel">EGP</span>
+                                </strong>
+                                <small>
+                                    <span data-i18n="shipping">Shipping</span>:
+                                    @(o.Shipping == 0 ? "FREE" : $"{o.Shipping:N2} EGP")
+                                </small>
+                            </td>
+
+                            <td>
+                                <form asp-action="Status" method="post" class="admin-status-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@o.Id" />
+
+                                    <select name="status"
+                                            class="status-select status-@o.Status.ToLowerInvariant()"
+                                            onchange="this.form.submit()">
+                                        @foreach (var s in new[] { "New", "Processing", "Shipped", "Delivered", "Cancelled" })
+                                        {
+                                            <option value="@s" selected="@(s == o.Status)" data-order-status-option="@s">
+                                                @s
+                                            </option>
+                                        }
+                                    </select>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <!-- PRODUCTS INVENTORY -->
+    <div class="admin-section-header">
+        <h2 data-i18n="products">Products</h2>
+        <span class="admin-count-pill">@Model.Count <span data-i18n="products">products</span></span>
+    </div>
+
+    <div class="table-wrap admin-card-table">
         <table class="admin-table">
             <thead>
                 <tr>
@@ -70,10 +342,28 @@
             <tbody>
                 @foreach (var item in Model)
                 {
+                    var isBestSeller = string.Equals(item.Badge?.Trim(), "BEST SELLER", StringComparison.OrdinalIgnoreCase);
+                    var isNew = string.Equals(item.Badge?.Trim(), "NEW", StringComparison.OrdinalIgnoreCase);
                     <tr>
                         <td>
-                            <img src="@item.Image" alt="" />
-                            @item.Name
+                            <div class="admin-product-cell">
+                                <img src="@item.Image" alt="@item.Name" />
+                                <div>
+                                    <strong>@item.Name</strong>
+                                    @if (item.Stock <= 0)
+                                    {
+                                        <span class="mini-badge badge-danger" data-i18n="outOfStock">Out of stock</span>
+                                    }
+                                    else if (isBestSeller)
+                                    {
+                                        <span class="mini-badge badge-bestseller">BEST SELLER</span>
+                                    }
+                                    else if (isNew)
+                                    {
+                                        <span class="mini-badge badge-new">NEW</span>
+                                    }
+                                </div>
+                            </div>
                         </td>
 
                         <td>@item.Category</td>
@@ -83,9 +373,13 @@
                             <span data-i18n="currencyLabel">EGP</span>
                         </td>
 
-                        <td>@item.Stock</td>
-
                         <td>
+                            <span class="stock-pill @(item.Stock <= 0 ? "is-zero" : item.Stock <= 5 ? "is-low" : "")">
+                                @item.Stock
+                            </span>
+                        </td>
+
+                        <td class="admin-actions-cell">
                             <a asp-action="Details" asp-route-id="@item.Id" data-i18n="view">
                                 View
                             </a>
@@ -98,10 +392,10 @@
                                   method="post"
                                   class="inline"
                                   onsubmit="return confirm('Delete this product?')">
-
+                                @Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="@item.Id" />
 
-                                <button type="submit" data-i18n="delete">
+                                <button type="submit" class="delete-link" data-i18n="delete">
                                     Delete
                                 </button>
                             </form>
@@ -111,63 +405,20 @@
             </tbody>
         </table>
     </div>
-
-    <h2 data-i18n="recentOrders">Recent orders</h2>
-
-    <div class="table-wrap">
-        <table class="admin-table">
-            <thead>
-                <tr>
-                    <th data-i18n="order">Order</th>
-                    <th data-i18n="customer">Customer</th>
-                    <th data-i18n="total">Total</th>
-                    <th data-i18n="date">Date</th>
-                    <th data-i18n="status">Status</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                @foreach (var o in orders)
-                {
-                    <tr>
-                        <td>@o.Id</td>
-
-                        <td>
-                            @o.Customer.FullName
-                            <br />
-                            <small>
-                                @o.Customer.Email · @o.Customer.Phone
-                                <br />
-                                @o.Customer.Address, @o.Customer.City
-                            </small>
-                        </td>
-
-                        <td>
-                            @o.Total.ToString("N2")
-                            <span data-i18n="currencyLabel">EGP</span>
-                        </td>
-
-                        <td>@o.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
-
-                        <td>
-                            <form asp-action="Status" method="post" class="inline">
-                                <input type="hidden" name="id" value="@o.Id" />
-
-                                <select name="status" onchange="this.form.submit()">
-                                    @foreach (var s in new[] { "New", "Processing", "Shipped", "Delivered", "Cancelled" })
-                                    {
-                                        <option value="@s" selected="@(s == o.Status)" data-order-status-option="@s">
-                                            @s
-                                        </option>
-                                    }
-                                </select>
-
-                                <button type="submit" data-i18n="save">Save</button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
 </div>
+
+<script>
+    function previewUploadedImage(input, previewId) {
+        const preview = document.getElementById(previewId);
+        if (!preview) return;
+
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                preview.src = e.target.result;
+                preview.hidden = false;
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
