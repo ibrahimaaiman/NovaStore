@@ -56,6 +56,24 @@ public sealed class OrderEmailService : IOrderEmailService
         return _emailSender.SendAsync(email, $"NOVA order confirmation - {order.Id}", message.ToString());
     }
 
+    public Task SendDeliveryConfirmationAsync(Order order, string email)
+    {
+        var message = new StringBuilder()
+            .AppendLine($"Hello {order.Customer.FullName},")
+            .AppendLine()
+            .AppendLine("Your NOVA order has been marked as delivered.")
+            .AppendLine($"Order number: {order.Id}")
+            .AppendLine($"Order total: {order.Total.ToString("N2", CultureInfo.InvariantCulture)} EGP")
+            .AppendLine($"Delivery address: {order.Customer.Address}, {order.Customer.Governorate}")
+            .AppendLine()
+            .AppendLine("We hope you have received your order. If you have not, please contact our support team.")
+            .AppendLine()
+            .AppendLine("Thank you for shopping with NOVA.")
+            .ToString();
+
+        return _emailSender.SendAsync(email, $"Your NOVA order {order.Id} has been delivered", message);
+    }
+
     private static string GetPaymentMethodName(string paymentMethod) => paymentMethod switch
     {
         "Cash" => "Cash on delivery",
