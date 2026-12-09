@@ -14,7 +14,49 @@ public class CheckoutController : Controller
     private readonly PaymentService _paymentService;
     private readonly IUserService _users;
 
-    public CheckoutController(IStoreService store, PaymentService paymentService, IUserService users)
+    private const decimal FreeShippingThreshold = 1500m;
+
+    private static readonly Dictionary<string, decimal> ShippingRates =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            // Cairo, Giza and Qalyubia
+            ["Cairo"] = 50m,
+            ["Giza"] = 50m,
+            ["Qalyubia"] = 50m,
+
+            // Upper Egypt
+            ["Fayoum"] = 70m,
+            ["Beni Suef"] = 70m,
+            ["Minya"] = 70m,
+            ["Assiut"] = 70m,
+            ["Sohag"] = 70m,
+            ["Qena"] = 70m,
+            ["Luxor"] = 70m,
+            ["Aswan"] = 70m,
+            ["New Valley"] = 70m,
+
+            // Delta, coastal and other governorates
+            ["Alexandria"] = 80m,
+            ["Beheira"] = 80m,
+            ["Kafr El Sheikh"] = 80m,
+            ["Gharbia"] = 80m,
+            ["Monufia"] = 80m,
+            ["Dakahlia"] = 80m,
+            ["Damietta"] = 80m,
+            ["Sharqia"] = 80m,
+            ["Port Said"] = 80m,
+            ["Ismailia"] = 80m,
+            ["Suez"] = 80m,
+            ["North Sinai"] = 80m,
+            ["South Sinai"] = 80m,
+            ["Matrouh"] = 80m,
+            ["Red Sea"] = 80m
+        };
+
+    public CheckoutController(
+        IStoreService store,
+        PaymentService paymentService,
+        IUserService users)
     {
         _store = store;
         _paymentService = paymentService;
@@ -31,7 +73,10 @@ public class CheckoutController : Controller
         ViewBag.Lines = lines;
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var user = string.IsNullOrWhiteSpace(userId) ? null : await _users.FindById(userId);
+        var user = string.IsNullOrWhiteSpace(userId)
+            ? null
+            : await _users.FindById(userId);
+
         if (user is null)
             return Challenge();
 
@@ -52,6 +97,18 @@ public class CheckoutController : Controller
         if (lines.Count == 0)
             return RedirectToAction("Index", "Cart");
 
+        ViewBag.Lines = lines;
+
+        input.Governorate = (input.Governorate ?? "").Trim();
+
+        if (!ShippingRates.ContainsKey(input.Governorate))
+        {
+            ModelState.AddModelError(
+                nameof(input.Governorate),
+                "Please select a valid governorate."
+            );
+        }
+
         if (!_paymentService.IsValidPaymentMethod(input.PaymentMethod))
         {
             ModelState.AddModelError(
@@ -61,10 +118,7 @@ public class CheckoutController : Controller
         }
 
         if (!ModelState.IsValid)
-        {
-            ViewBag.Lines = lines;
             return View(input);
-        }
 
         if (lines.Any(x => x.Quantity <= 0 || x.Quantity > x.Product.Stock))
         {
@@ -73,18 +127,22 @@ public class CheckoutController : Controller
                 "Some items are out of stock. Please update your cart."
             );
 
-            ViewBag.Lines = lines;
             return View(input);
         }
 
         var sub = lines.Sum(x => x.Total);
 
+        var shipping = sub >= FreeShippingThreshold
+            ? 0m
+            : ShippingRates[input.Governorate];
+
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var user = string.IsNullOrWhiteSpace(userId) ? null : await _users.FindById(userId);
+        var user = string.IsNullOrWhiteSpace(userId)
+            ? null
+            : await _users.FindById(userId);
+
         if (user is null)
             return Challenge();
-
-        var shipping = sub >= 1500 ? 0m : 80m;
 
         var order = new Order
         {
@@ -92,15 +150,20 @@ public class CheckoutController : Controller
                  DateTime.UtcNow.ToString("yyyyMMdd") +
                  "-" +
                  Guid.NewGuid().ToString("N")[..6].ToUpperInvariant(),
+
             Customer = new CheckoutInput
             {
                 FullName = input.FullName.Trim(),
                 Email = user.Email ?? "",
                 Phone = input.Phone.Trim(),
+                Governorate = input.Governorate,
                 Address = input.Address.Trim(),
                 PaymentMethod = input.PaymentMethod,
-                WalletProvider = input.PaymentMethod == "Wallet" ? input.WalletProvider : null
+                WalletProvider = input.PaymentMethod == "Wallet"
+                    ? input.WalletProvider
+                    : null
             },
+
             CustomerId = user.Id,
             Subtotal = sub,
             Shipping = shipping,
@@ -127,15 +190,19 @@ public class CheckoutController : Controller
                 item.Stock -= line.Quantity;
 
                 var totalSold = allOrders
-                    .Where(o => !string.Equals(o.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+                    .Where(o => !string.Equals(
+                        o.Status,
+                        "Cancelled",
+                        StringComparison.OrdinalIgnoreCase))
                     .SelectMany(o => o.Items)
-                    .Where(i => string.Equals(i.Name, item.Name, StringComparison.OrdinalIgnoreCase))
+                    .Where(i => string.Equals(
+                        i.Name,
+                        item.Name,
+                        StringComparison.OrdinalIgnoreCase))
                     .Sum(i => i.Quantity);
 
                 if (totalSold > 20)
-                {
                     item.Badge = "BEST SELLER";
-                }
 
                 _store.Upsert(item);
             }
@@ -144,6 +211,7 @@ public class CheckoutController : Controller
         HttpContext.Session.SetCart(new Cart());
 
         var customerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
         if (!string.IsNullOrEmpty(customerId))
             _store.SaveCart(customerId, new Cart());
 
