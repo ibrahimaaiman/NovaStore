@@ -26,6 +26,7 @@ public class CartController : Controller
         var product = _store.Find(id);
         if (product is null)
             return NotFound();
+
         if (product.Stock <= 0)
         {
             TempData["Toast"] = "This item is currently out of stock.";
@@ -66,7 +67,6 @@ public class CartController : Controller
 
         var lines = HttpContext.Session.Details(_store);
         var subtotal = lines.Sum(x => x.Total);
-        var shipping = subtotal >= 1500 ? 0 : 15;
 
         if (WantsJson())
         {
@@ -76,8 +76,6 @@ public class CartController : Controller
                 quantity,
                 lineTotal = line.Quantity * product.Price,
                 subtotal,
-                shipping,
-                total = subtotal + shipping,
                 cartQuantity = lines.Sum(x => x.Quantity)
             });
         }
@@ -97,9 +95,11 @@ public class CartController : Controller
     private Cart CurrentCart()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
         if (!string.IsNullOrEmpty(userId))
         {
             var savedCart = _store.CartForUser(userId);
+
             if (savedCart is not null)
                 return savedCart;
 
@@ -112,7 +112,9 @@ public class CartController : Controller
     private void SaveCart(Cart cart)
     {
         HttpContext.Session.SetCart(cart);
+
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
         if (!string.IsNullOrEmpty(userId))
             _store.SaveCart(userId, cart);
     }
