@@ -1150,6 +1150,7 @@ document.querySelectorAll('img').forEach((img) => {
 });
 
 
+
 // ========================================
 // CART QUANTITY UPDATE
 // ========================================
@@ -1190,6 +1191,7 @@ if (cart) {
         const quantity = /^\d+$/.test(input.value.trim())
             ? Number.parseInt(input.value, 10)
             : NaN;
+
         const minimum = Number.parseInt(input.dataset.minimum, 10) || 1;
         const maximum = Number.parseInt(input.dataset.maximum, 10);
 
@@ -1243,14 +1245,12 @@ if (cart) {
 
             const response = await fetch(form.action, {
                 method: 'POST',
-
                 headers: {
                     'Accept': 'application/json',
                     'Content-Type':
                         'application/x-www-form-urlencoded;charset=UTF-8',
                     'RequestVerificationToken': token ?? ''
                 },
-
                 body: new URLSearchParams(new FormData(form))
             });
 
@@ -1259,9 +1259,7 @@ if (cart) {
             if (!response.ok) {
                 if (Number.isInteger(result.quantity)) {
                     input.value = String(result.quantity);
-
-                    input.dataset.savedQuantity =
-                        String(result.quantity);
+                    input.dataset.savedQuantity = String(result.quantity);
                 }
 
                 throw new Error(
@@ -1276,8 +1274,7 @@ if (cart) {
                 input.value = String(result.quantity);
             }
 
-            input.dataset.savedQuantity =
-                String(result.quantity);
+            input.dataset.savedQuantity = String(result.quantity);
 
             item.querySelector('[data-line-total]').textContent =
                 formatEGP(result.lineTotal);
@@ -1285,11 +1282,11 @@ if (cart) {
             cart.querySelector('[data-subtotal]').textContent =
                 formatEGP(result.subtotal);
 
-           cart.querySelector('[data-shipping]').textContent =
-    translate('calculatedAtCheckout');
+            cart.querySelector('[data-shipping]').textContent =
+                translate('calculatedAtCheckout');
 
-cart.querySelector('[data-total]').textContent =
-    formatEGP(result.subtotal);
+            cart.querySelector('[data-total]').textContent =
+                formatEGP(result.subtotal);
 
             cart.querySelector('[data-cart-items-count]').textContent =
                 result.cartQuantity;
@@ -1298,12 +1295,16 @@ cart.querySelector('[data-total]').textContent =
                 String(result.cartQuantity)
             );
 
-            const shippingMessage = cart.querySelector('[data-shipping-message]');
+            const shippingMessage =
+                cart.querySelector('[data-shipping-message]');
 
-shippingMessage.dataset.subtotal = String(result.subtotal);
+            if (shippingMessage) {
+                shippingMessage.dataset.subtotal =
+                    String(result.subtotal);
 
-shippingMessage.textContent =
-    translate('shippingCalculatedMessage');
+                shippingMessage.textContent =
+                    translate('shippingCalculatedMessage');
+            }
 
             status.textContent = hasNewerInput
                 ? translate('savingQuantity')
@@ -1353,6 +1354,7 @@ shippingMessage.textContent =
         }
     };
 
+    // Manual quantity input
     quantityInputs.forEach((input) => {
         input.dataset.savedQuantity = input.value;
 
@@ -1370,6 +1372,42 @@ shippingMessage.textContent =
             scheduleQuantityUpdate(input);
         });
     });
+
+    // Plus and minus buttons
+    cart.querySelectorAll('[data-quantity-increase], [data-quantity-decrease]')
+        .forEach((button) => {
+            button.addEventListener('click', () => {
+                const form = button.closest('[data-quantity-form]');
+                const input = form?.querySelector('input[name="quantity"]');
+
+                if (!input) return;
+
+                const minimum =
+                    Number.parseInt(input.dataset.minimum, 10) || 1;
+
+                const maximum =
+                    Number.parseInt(input.dataset.maximum, 10);
+
+                const current =
+                    Number.parseInt(input.value, 10) || minimum;
+
+                const isIncrease =
+                    button.hasAttribute('data-quantity-increase');
+
+                const next = isIncrease
+                    ? Math.min(current + 1, maximum)
+                    : Math.max(current - 1, minimum);
+
+                input.value = String(next);
+                input.removeAttribute('aria-invalid');
+
+                input.closest('[data-cart-item]')
+                    ?.querySelector('[data-quantity-status]')
+                    ?.replaceChildren();
+
+                scheduleQuantityUpdate(input);
+            });
+        });
 }
 
 
