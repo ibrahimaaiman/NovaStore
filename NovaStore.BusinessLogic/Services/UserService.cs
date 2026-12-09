@@ -69,7 +69,20 @@ public sealed class UserService : IUserService
             return (null, roleResult);
         }
 
-        await _signInManager.SignInAsync(user, isPersistent: false);
+        var code = CreateOtp();
+        var confirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        _cache.Set(RegistrationOtpKey(user.Id), CreateChallenge(code, confirmationToken), TimeSpan.FromMinutes(5));
+        try
+        {
+            await _emailSender.SendAsync(user.Email!, "Your NOVA verification code", BuildOtpMessage(code));
+        }
+        catch
+        {
+            _cache.Remove(RegistrationOtpKey(user.Id));
+            await _userManager.DeleteAsync(user);
+            throw;
+        }
+
         return (user, IdentityResult.Success);
     }
 
@@ -105,8 +118,31 @@ public sealed class UserService : IUserService
 
         var code = CreateOtp();
         _cache.Set(LoginOtpKey(user.Id), CreateChallenge(code), TimeSpan.FromMinutes(5));
-        await _emailSender.SendAsync(user.Email, "Your NOVA login code", BuildOtpMessage(code));
+        try
+        {
+            await _emailSender.SendAsync(user.Email, "Your NOVA login code", BuildOtpMessage(code));
+        }
+        catch
+        {
+            _cache.Remove(LoginOtpKey(user.Id));
+            throw;
+        }
         return (user, SignInResult.Success, true);
+    }
+
+    public async Task<bool> VerifyRegistrationOtp(string userId, string code)
+    {
+        var user = await _users.FindById(userId);
+        if (user is null || !TryVerifyChallenge(RegistrationOtpKey(userId), code, out var challenge) ||
+            string.IsNullOrWhiteSpace(challenge.ResetToken))
+            return false;
+
+        var confirmResult = await _userManager.ConfirmEmailAsync(user, challenge.ResetToken);
+        if (!confirmResult.Succeeded)
+            return false;
+
+        await _signInManager.SignInAsync(user, isPersistent: false);
+        return true;
     }
 
     public async Task<bool> VerifyLoginOtp(string userId, string code, bool rememberMe)
@@ -119,9 +155,9 @@ public sealed class UserService : IUserService
         return true;
     }
 
-    public async Task RequestPasswordReset(string userName)
+    public async Task RequestPasswordReset(string email)
     {
-        var user = await _users.FindByUserName(userName.Trim());
+        var user = await _users.FindByEmail(email.Trim());
         if (user is null || string.IsNullOrWhiteSpace(user.Email) ||
             await _userManager.IsInRoleAsync(user, "Admin"))
             return;
@@ -129,12 +165,20 @@ public sealed class UserService : IUserService
         var code = CreateOtp();
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
         _cache.Set(ResetOtpKey(user.Id), CreateChallenge(code, token), TimeSpan.FromMinutes(5));
-        await _emailSender.SendAsync(user.Email, "Your NOVA password reset code", BuildOtpMessage(code));
+        try
+        {
+            await _emailSender.SendAsync(user.Email, "Your NOVA password reset code", BuildOtpMessage(code));
+        }
+        catch
+        {
+            _cache.Remove(ResetOtpKey(user.Id));
+            throw;
+        }
     }
 
-    public async Task<(string UserId, string Token)?> VerifyPasswordResetCode(string userName, string code)
+    public async Task<(string UserId, string Token)?> VerifyPasswordResetCode(string email, string code)
     {
-        var user = await _users.FindByUserName(userName.Trim());
+        var user = await _users.FindByEmail(email.Trim());
         if (user is null || !TryVerifyChallenge(ResetOtpKey(user.Id), code, out var challenge))
             return null;
 
@@ -230,6 +274,8 @@ public sealed class UserService : IUserService
         IdentityResult.Failed(new IdentityError { Code = code, Description = description });
 
     private static string LoginOtpKey(string userId) => $"login-otp:{userId}";
+
+    private static string RegistrationOtpKey(string userId) => $"registration-otp:{userId}";
 
     private static string ResetOtpKey(string userId) => $"reset-otp:{userId}";
 
