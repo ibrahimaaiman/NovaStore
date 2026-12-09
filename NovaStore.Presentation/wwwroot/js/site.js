@@ -364,6 +364,7 @@ governorateMatrouh: "Matrouh",
         shippedStatus: "Shipped",
         deliveredStatus: "Delivered",
         cancelledStatus: "Cancelled",
+        confirmDelivery: "Confirm delivery & email customer",
 
         // Theme
         switchToLight: "Switch to light mode",
@@ -736,6 +737,7 @@ governorateMatrouh: "مطروح",
         shippedStatus: "تم الشحن",
         deliveredStatus: "تم التوصيل",
         cancelledStatus: "ملغي",
+        confirmDelivery: "تأكيد التوصيل وإرسال بريد للعميل",
 
         // Theme
         switchToLight: "التبديل إلى الوضع الفاتح",
