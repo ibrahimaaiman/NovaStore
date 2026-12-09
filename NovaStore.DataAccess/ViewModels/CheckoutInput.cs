@@ -21,6 +21,7 @@ public class CheckoutInput : IValidatableObject
         ErrorMessage = "Enter a valid Egyptian phone number.")]
     public string Phone { get; set; } = "";
 
+    [Required(ErrorMessage = "Please select your governorate.")]
     public string Governorate { get; set; } = "";
 
     [Required(ErrorMessage = "Please enter your delivery address.")]
