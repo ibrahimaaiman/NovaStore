@@ -76,31 +76,46 @@
                                 <span data-i18n="currencyLabel">EGP</span>
                             </b>
 
-                            <form asp-action="Update"
-                                  method="post"
-                                  class="qty-form"
-                                  novalidate
-                                  data-quantity-form>
+                            
+                                     <form asp-action="Update"
+      method="post"
+      class="qty-form"
+      novalidate
+      data-quantity-form>
 
-                                <input type="hidden"
-                                       name="id"
-                                       value="@item.Product.Id" />
+    <input type="hidden"
+           name="id"
+           value="@item.Product.Id" />
 
-                                <label class="visually-hidden"
-                                       for="quantity-@item.Product.Id">
-                                    Quantity for @item.Product.Name
-                                </label>
+    <button type="button"
+            class="qty-btn"
+            data-quantity-decrease
+            aria-label="Decrease quantity">
+        −
+    </button>
 
-                                <input id="quantity-@item.Product.Id"
-                                       type="text"
-                                       data-minimum="1"
-                                       data-maximum="@item.Product.Stock"
-                                       name="quantity"
-                                       value="@item.Quantity"
-                                       inputmode="numeric"
-                                       aria-describedby="quantity-status-@item.Product.Id" />
-                            </form>
+    <label class="visually-hidden"
+           for="quantity-@item.Product.Id">
+        Quantity for @item.Product.Name
+    </label>
 
+    <input id="quantity-@item.Product.Id"
+           type="text"
+           data-minimum="1"
+           data-maximum="@item.Product.Stock"
+           name="quantity"
+           value="@item.Quantity"
+           inputmode="numeric"
+           aria-describedby="quantity-status-@item.Product.Id" />
+
+    <button type="button"
+            class="qty-btn"
+            data-quantity-increase
+            aria-label="Increase quantity">
+        +
+    </button>
+
+</form>
                             <span class="cart-update-status"
                                   id="quantity-status-@item.Product.Id"
                                   data-quantity-status
