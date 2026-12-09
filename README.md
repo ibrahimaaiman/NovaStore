@@ -33,14 +33,14 @@ Checkout supports cash on delivery and records card or wallet selections without
 
 At startup, the seeder creates the `admin` account and assigns the Admin role if needed. Its password hash is stored in the project; the password itself is not stored in source files or as plain text in the database. Admin sign-in skips email OTP because this shared account has no email address.
 
-Customer login and password reset send 6-digit codes through SMTP. Configure the provider per environment using these environment variables or User Secrets; do not commit credentials:
+New customer registration sends a 6-digit email verification code before signing in. Customer login and password reset also send 6-digit codes; password reset looks up the account by email. Gmail SMTP is used by default. Configure a Gmail address and a Google App Password in User Secrets (never commit credentials):
 
-- `Email__Smtp__Host`
-- `Email__Smtp__Port` (defaults to `587`)
-- `Email__Smtp__Username`
-- `Email__Smtp__Password`
-- `Email__Smtp__FromAddress`
-- `Email__Smtp__EnableSsl` (defaults to `true`)
+```
+dotnet user-secrets set "Email:Smtp:Username" "your-address@gmail.com" --project NovaStore.Presentation
+dotnet user-secrets set "Email:Smtp:Password" "your-google-app-password" --project NovaStore.Presentation
+```
+
+The sender address defaults to the Gmail username. Optional overrides are `Email:Smtp:Host` (default `smtp.gmail.com`), `Email:Smtp:Port` (default `587`), `Email:Smtp:FromAddress`, and `Email:Smtp:EnableSsl` (default `true`). Gmail SMTP requires authentication; Google App Passwords require 2-Step Verification. Create an App Password in your Google Account and use that instead of your regular Gmail password. See [Google's App Password instructions](https://support.google.com/accounts/answer/185833).
 
 The code expires after five minutes. Checkout requires a signed-in account and collects only the customer's name, phone number, delivery address, and payment selection. Shipping is a flat 80 EGP below the free-shipping threshold.
 
