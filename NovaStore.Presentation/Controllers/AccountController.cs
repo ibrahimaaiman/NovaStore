@@ -43,14 +43,64 @@ public class AccountController : Controller
         if (!ModelState.IsValid)
             return View(input);
 
-        var (user, result) = await _users.Register(input);
+        (ApplicationUser? User, Microsoft.AspNetCore.Identity.IdentityResult Result) registration;
+        try
+        {
+            registration = await _users.Register(input);
+        }
+        catch (InvalidOperationException)
+        {
+            ModelState.AddModelError(string.Empty, "Email delivery is not configured. Please try again later.");
+            return View(input);
+        }
+        catch (SmtpException)
+        {
+            ModelState.AddModelError(string.Empty, "We could not send your verification code. Please try again.");
+            return View(input);
+        }
+
+        var (user, result) = registration;
         if (!result.Succeeded || user is null)
         {
             AddIdentityErrors(result.Errors, nameof(input.UserName));
             return View(input);
         }
 
-        TempData["Toast"] = "Welcome to NOVA! Your account has been created.";
+        HttpContext.Session.SetString(PendingLoginUser, user.Id);
+        HttpContext.Session.SetString(PendingLoginReturnUrl, returnUrl ?? "");
+        return RedirectToAction(nameof(VerifyRegistrationCode));
+    }
+
+    [HttpGet]
+    public IActionResult VerifyRegistrationCode()
+    {
+        if (string.IsNullOrWhiteSpace(HttpContext.Session.GetString(PendingLoginUser)))
+            return RedirectToAction(nameof(Register));
+
+        return View(new LoginOtpInput());
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> VerifyRegistrationCode(LoginOtpInput input)
+    {
+        var userId = HttpContext.Session.GetString(PendingLoginUser);
+        if (string.IsNullOrWhiteSpace(userId))
+            return RedirectToAction(nameof(Register));
+
+        if (!ModelState.IsValid)
+            return View(input);
+
+        if (!await _users.VerifyRegistrationOtp(userId, input.Code))
+        {
+            ModelState.AddModelError(nameof(input.Code), "The code is incorrect or has expired.");
+            return View(input);
+        }
+
+        var returnUrl = HttpContext.Session.GetString(PendingLoginReturnUrl);
+        HttpContext.Session.Remove(PendingLoginUser);
+        HttpContext.Session.Remove(PendingLoginReturnUrl);
+        TempData["Toast"] = "Welcome to NOVA! Your account has been verified.";
+
         return !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
             ? LocalRedirect(returnUrl)
             : RedirectToAction(nameof(Profile));
@@ -168,8 +218,8 @@ public class AccountController : Controller
 
         try
         {
-            await _users.RequestPasswordReset(input.UserName);
-            TempData["ResetUserName"] = input.UserName.Trim();
+            await _users.RequestPasswordReset(input.Email);
+            TempData["ResetEmail"] = input.Email.Trim();
             return RedirectToAction(nameof(VerifyPasswordResetCode));
         }
         catch (InvalidOperationException)
@@ -187,10 +237,10 @@ public class AccountController : Controller
     [HttpGet]
     public IActionResult VerifyPasswordResetCode()
     {
-        var userName = TempData.Peek("ResetUserName") as string;
-        return string.IsNullOrWhiteSpace(userName)
+        var email = TempData.Peek("ResetEmail") as string;
+        return string.IsNullOrWhiteSpace(email)
             ? RedirectToAction(nameof(ForgotPassword))
-            : View(new PasswordResetCodeInput { UserName = userName });
+            : View(new PasswordResetCodeInput { Email = email });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -199,7 +249,7 @@ public class AccountController : Controller
         if (!ModelState.IsValid)
             return View(input);
 
-        var reset = await _users.VerifyPasswordResetCode(input.UserName, input.Code);
+        var reset = await _users.VerifyPasswordResetCode(input.Email, input.Code);
         if (reset is null || string.IsNullOrWhiteSpace(reset.Value.Token))
         {
             ModelState.AddModelError(nameof(input.Code), "The code is incorrect or has expired.");
