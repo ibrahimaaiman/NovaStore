@@ -174,6 +174,9 @@ const translations = {
         addMoreForShipping: "Add {amount} more for free shipping.",
         invalidQuantity: "Enter a quantity from {min} to {max}.",
         updateError: "Could not update this quantity. Please try again.",
+        calculatedAtCheckout: "Calculated at checkout",
+subtotalBeforeShipping: "Subtotal before shipping",
+shippingCalculatedMessage: "Shipping cost will be calculated based on your governorate at checkout.",
 
         // Checkout
         almostThere: "ALMOST THERE",
@@ -543,6 +546,9 @@ governorateMatrouh: "Matrouh",
         addMoreForShipping: "أضف منتجات بقيمة {amount} للحصول على الشحن المجاني.",
         invalidQuantity: "أدخل كمية من {min} إلى {max}.",
         updateError: "تعذر تحديث الكمية. حاول مرة أخرى.",
+        calculatedAtCheckout: "يُحسب عند إتمام الطلب",
+subtotalBeforeShipping: "المجموع قبل الشحن",
+shippingCalculatedMessage: "سيتم حساب تكلفة الشحن حسب المحافظة في صفحة إتمام الطلب.",
 
         // Checkout
         almostThere: "أوشكت على الانتهاء",
@@ -1011,27 +1017,12 @@ const applyLanguage = (language) => {
     translateProductDescriptions(selectedLanguage);
 
     // Update cart shipping message when the language changes
-    const cartElement = document.getElementById('cart');
-    const shippingMessage = cartElement?.querySelector('[data-shipping-message]');
+const cartElement = document.getElementById('cart');
+const shippingMessage = cartElement?.querySelector('[data-shipping-message]');
 
-    if (cartElement && shippingMessage) {
-        const subtotal = Number(shippingMessage.dataset.subtotal ?? 0);
-        const threshold = Number(cartElement.dataset.shippingThreshold ?? 1500);
-
-        const formattedAmount =
-            new Intl.NumberFormat('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            }).format(Math.max(0, threshold - subtotal)) +
-            (selectedLanguage === 'ar' ? ' ج.م' : ' EGP');
-
-        shippingMessage.textContent = subtotal >= threshold
-            ? dictionary.freeShippingUnlocked
-            : dictionary.addMoreForShipping.replaceAll(
-                '{amount}',
-                formattedAmount
-            );
-    }
+if (cartElement && shippingMessage) {
+    shippingMessage.textContent = dictionary.shippingCalculatedMessage;
+}
 
     const languageButton = document.getElementById('languageBtn');
 
@@ -1294,13 +1285,11 @@ if (cart) {
             cart.querySelector('[data-subtotal]').textContent =
                 formatEGP(result.subtotal);
 
-            cart.querySelector('[data-shipping]').textContent =
-                result.shipping === 0
-                    ? translate('free')
-                    : formatEGP(result.shipping);
+           cart.querySelector('[data-shipping]').textContent =
+    translate('calculatedAtCheckout');
 
-            cart.querySelector('[data-total]').textContent =
-                formatEGP(result.total);
+cart.querySelector('[data-total]').textContent =
+    formatEGP(result.subtotal);
 
             cart.querySelector('[data-cart-items-count]').textContent =
                 result.cartQuantity;
@@ -1309,16 +1298,12 @@ if (cart) {
                 String(result.cartQuantity)
             );
 
-            const threshold = Number(cart.dataset.shippingThreshold);
             const shippingMessage = cart.querySelector('[data-shipping-message]');
 
-            shippingMessage.dataset.subtotal = String(result.subtotal);
+shippingMessage.dataset.subtotal = String(result.subtotal);
 
-            shippingMessage.textContent = result.subtotal >= threshold
-                ? translate('freeShippingUnlocked')
-                : translate('addMoreForShipping', {
-                    amount: formatEGP(threshold - result.subtotal)
-                });
+shippingMessage.textContent =
+    translate('shippingCalculatedMessage');
 
             status.textContent = hasNewerInput
                 ? translate('savingQuantity')
