@@ -3,7 +3,6 @@
 @{
     ViewData["Title"] = "Your bag";
     var subtotal = Model.Sum(x => x.Total);
-    var shipping = subtotal >= 1500 ? 0 : 15;
 }
 
 <section class="page-banner">
@@ -39,8 +38,7 @@
     {
         <div class="cart-layout"
              id="cart"
-             data-shipping-threshold="1500"
-             data-shipping-fee="15">
+             data-shipping-threshold="1500">
 
             <div>
 
@@ -163,32 +161,22 @@
 
                 <div>
                     <span data-i18n="shipping">Shipping</span>
-                    <b data-shipping>
-                        @if (shipping == 0)
-                        {
-                            <span data-i18n="free">FREE</span>
-                        }
-                        else
-                        {
-                            @shipping.ToString("N2")
-                            <span data-i18n="currencyLabel">EGP</span>
-                        }
+                    <b data-shipping data-i18n="calculatedAtCheckout">
+                        Calculated at checkout
                     </b>
                 </div>
 
                 <div class="summary-total">
-                    <span data-i18n="total">Total</span>
+                    <span data-i18n="subtotalBeforeShipping">Subtotal before shipping</span>
                     <b data-total>
-                        @((subtotal + shipping).ToString("N2"))
+                        @subtotal.ToString("N2")
                         <span data-i18n="currencyLabel">EGP</span>
                     </b>
                 </div>
 
                 <p data-shipping-message
                    data-subtotal="@subtotal">
-                    @(subtotal >= 1500
-                        ? "✓ You've unlocked free shipping!"
-                        : $"Add {(1500 - subtotal).ToString("N2")} EGP more for free shipping.")
+                    Shipping cost will be calculated based on your governorate at checkout.
                 </p>
 
                 <a class="btn btn-dark full"
@@ -208,4 +196,3 @@
     }
 
 </div>
-
