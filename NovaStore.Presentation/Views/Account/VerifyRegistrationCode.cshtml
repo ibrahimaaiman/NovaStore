@@ -1,0 +1,20 @@
+@model NovaStore.DataAccess.ViewModels.LoginOtpInput
+
+@{
+    ViewData["Title"] = "Verify your email";
+}
+
+<section class="account-page">
+    <div class="account-card">
+        <div class="eyebrow" data-i18n="accountSecurity">ACCOUNT SECURITY</div>
+        <h1 data-i18n="checkYourEmail">Check your email.</h1>
+        <p class="account-intro" data-i18n="registrationOtpDescription">We sent a 6-digit verification code to your email. The code expires in 5 minutes.</p>
+        <form asp-action="VerifyRegistrationCode" method="post" class="account-form" novalidate>
+            <div asp-validation-summary="ModelOnly" class="validation"></div>
+            <label asp-for="Code" data-i18n="verificationCode">Verification code</label>
+            <input asp-for="Code" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" />
+            <span asp-validation-for="Code" class="field-error"></span>
+            <button class="btn btn-dark full" type="submit"><span data-i18n="verifyEmail">Verify email</span> <span>↗</span></button>
+        </form>
+    </div>
+</section>

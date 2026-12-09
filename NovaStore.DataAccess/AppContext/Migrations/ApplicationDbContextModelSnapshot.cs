@@ -536,6 +536,10 @@ namespace NovaStore.DataAccess.Migrations
                                 .HasMaxLength(80)
                                 .HasColumnType("nvarchar(80)");
 
+                            b1.Property<string>("Governorate")
+                                .IsRequired()
+                                .HasColumnType("nvarchar(max)");
+
                             b1.Property<string>("Notes")
                                 .HasMaxLength(1000)
                                 .HasColumnType("nvarchar(1000)");

@@ -51,6 +51,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddAuthorization();
 builder.Services.AddDistributedMemoryCache();
+builder.Services.AddMemoryCache();
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromMinutes(30);
@@ -68,6 +69,7 @@ builder.Services.AddScoped<IStoreService, StoreService>();
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<IdentitySeedService>();
 builder.Services.AddScoped<StoreDataSeedService>();
 var app = builder.Build();

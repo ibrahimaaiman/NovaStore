@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using NovaStore.DataAccess.Models;
 
@@ -8,18 +7,18 @@ namespace NovaStore.BusinessLogic.Services;
 
 public sealed class IdentitySeedService
 {
+    private const string SharedAdminPasswordHash =
+        "AQAAAAIAAYagAAAAEIZPUsiW1qODmBrCApT+q7o4B6ZegER0cZ/50duOr25fXSmCbrCACeT5gAyx48YpuA==";
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
-    private readonly IConfiguration _configuration;
     private readonly ILogger<IdentitySeedService> _logger;
     private readonly IStoreService _store;
 
     public IdentitySeedService(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager,
-        IConfiguration configuration, ILogger<IdentitySeedService> logger, IStoreService store)
+        ILogger<IdentitySeedService> logger, IStoreService store)
     {
         _userManager = userManager;
         _roleManager = roleManager;
-        _configuration = configuration;
         _logger = logger;
         _store = store;
     }
@@ -40,23 +39,21 @@ public sealed class IdentitySeedService
         var admin = await _userManager.FindByNameAsync("admin");
         if (admin is null)
         {
-            var adminPassword = _configuration["AdminSeedPassword"];
-            if (string.IsNullOrWhiteSpace(adminPassword))
+            admin = new ApplicationUser
             {
-                _logger.LogWarning(
-                    "The default Admin account was not created because AdminSeedPassword is not configured.");
-            }
-            else
-            {
-                admin = new ApplicationUser
-                {
-                    UserName = "admin",
-                    FullName = "NovaStore Admin"
-                };
+                UserName = "admin",
+                FullName = "NovaStore Admin",
+                PasswordHash = SharedAdminPasswordHash
+            };
 
-                var userResult = await _userManager.CreateAsync(admin, adminPassword);
-                EnsureSucceeded(userResult, "Could not create the default Admin account.");
-            }
+            var userResult = await _userManager.CreateAsync(admin);
+            EnsureSucceeded(userResult, "Could not create the default Admin account.");
+        }
+        else if (!string.Equals(admin.PasswordHash, SharedAdminPasswordHash, StringComparison.Ordinal))
+        {
+            admin.PasswordHash = SharedAdminPasswordHash;
+            var updateResult = await _userManager.UpdateAsync(admin);
+            EnsureSucceeded(updateResult, "Could not update the shared Admin account.");
         }
 
         if (admin is not null && !await _userManager.IsInRoleAsync(admin, "Admin"))

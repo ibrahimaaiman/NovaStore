@@ -18,6 +18,10 @@
             Log in to view your profile and order history.
         </p>
 
+        <p class="account-switch">
+            <a asp-action="ForgotPassword" data-i18n="forgotPasswordLink">Forgot your password?</a>
+        </p>
+
         <form asp-action="Login" method="post" class="account-form" id="loginForm" novalidate>
             <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
 
@@ -90,7 +94,7 @@
 
         <p class="account-switch">
             <span data-i18n="newToNova">New to NOVA?</span>
-            <a asp-action="Register" data-i18n="createAccount">Create an account</a>
+            <a asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl" data-i18n="createAccount">Create an account</a>
         </p>
     </div>
 </section>

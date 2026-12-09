@@ -31,16 +31,17 @@ dotnet run --project NovaStore.Presentation
 
 Checkout supports cash on delivery and records card or wallet selections without processing online payments. Product images use Unsplash URLs.
 
-Before first startup, configure `AdminSeedPassword` through a secret provider. The seeder creates the `admin` account without an email address and adds the Admin role once; Identity hashes the configured password. In a local PowerShell session, set the environment variable and then run:
+At startup, the seeder creates the `admin` account and assigns the Admin role if needed. Its password hash is stored in the project; the password itself is not stored in source files or as plain text in the database. Admin sign-in skips email OTP because this shared account has no email address.
+
+New customer registration sends a 6-digit email verification code before signing in. Customer login and password reset also send 6-digit codes; password reset looks up the account by email. Gmail SMTP is used by default. Configure a Gmail address and a Google App Password in User Secrets (never commit credentials):
 
 ```
-$adminSecret = Read-Host "AdminSeedPassword" -AsSecureString
-$env:AdminSeedPassword = [System.Net.NetworkCredential]::new("", $adminSecret).Password
-Remove-Variable adminSecret
-dotnet run --project NovaStore.Presentation
-
+dotnet user-secrets set "Email:Smtp:Username" "your-address@gmail.com" --project NovaStore.Presentation
+dotnet user-secrets set "Email:Smtp:Password" "your-google-app-password" --project NovaStore.Presentation
 ```
 
-For deployment, provide `AdminSeedPassword` from the hosting platform's secret store. Do not commit the password or put it in `appsettings.json`. If `AdminSeedPassword` is missing, startup continues, but the default Admin account is not created.
+The sender address defaults to the Gmail username. Optional overrides are `Email:Smtp:Host` (default `smtp.gmail.com`), `Email:Smtp:Port` (default `587`), `Email:Smtp:FromAddress`, and `Email:Smtp:EnableSsl` (default `true`). Gmail SMTP requires authentication; Google App Passwords require 2-Step Verification. Create an App Password in your Google Account and use that instead of your regular Gmail password. See [Google's App Password instructions](https://support.google.com/accounts/answer/185833).
+
+The code expires after five minutes. Checkout requires a signed-in account and collects only the customer's name, phone number, delivery address, and payment selection. Shipping is a flat 80 EGP below the free-shipping threshold.
 
 ## Project Roadmap (DEPI — Full Stack .NET)

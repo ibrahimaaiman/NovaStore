@@ -19,6 +19,7 @@
         </p>
 
         <form asp-action="Register" method="post" class="account-form" id="registerForm" novalidate>
+            <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
             <div asp-validation-summary="ModelOnly" class="validation"></div>
 
             <label asp-for="FullName" data-i18n="fullName">Full name</label>
