@@ -13,6 +13,8 @@ public class CheckoutController : Controller
     private readonly IStoreService _store;
     private readonly PaymentService _paymentService;
     private readonly IUserService _users;
+    private readonly IOrderEmailService _orderEmailService;
+    private readonly ILogger<CheckoutController> _logger;
 
     private const decimal FreeShippingThreshold = 1500m;
 
@@ -56,11 +58,15 @@ public class CheckoutController : Controller
     public CheckoutController(
         IStoreService store,
         PaymentService paymentService,
-        IUserService users)
+        IUserService users,
+        IOrderEmailService orderEmailService,
+        ILogger<CheckoutController> logger)
     {
         _store = store;
         _paymentService = paymentService;
         _users = users;
+        _orderEmailService = orderEmailService;
+        _logger = logger;
     }
 
     public async Task<IActionResult> Index()
@@ -178,6 +184,29 @@ public class CheckoutController : Controller
         };
 
         _store.AddOrder(order);
+
+        if (!string.IsNullOrWhiteSpace(user.Email))
+        {
+            try
+            {
+                await _orderEmailService.SendConfirmationAsync(order, user.Email);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception,
+                    "Could not send confirmation email for order {OrderId} to customer {CustomerId}",
+                    order.Id,
+                    user.Id);
+                TempData["Toast"] =
+                    "Your order was placed, but we could not send the confirmation email.";
+            }
+        }
+        else
+        {
+            _logger.LogWarning(
+                "Could not send confirmation email for order {OrderId}: the customer has no email address",
+                order.Id);
+        }
 
         var allOrders = _store.Orders();
 
