@@ -210,7 +210,7 @@ public IActionResult Status(string id, string status)
 
     if (!isValidTransition)
     {
-        TempData["Toast"] = "Invalid order status change.";
+      TempData["Toast"] = "invalidOrderStatusChange";
         return RedirectToAction(nameof(Index));
     }
 
