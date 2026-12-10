@@ -56,7 +56,7 @@
                     </div>
 
                     <div class="order-card-meta">
-                        <span>
+                        <span data-format-date="@order.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")">
                             @order.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")
                         </span>
 
@@ -77,16 +77,18 @@
                                 Expected shipping date
                             </span>
 
-                           <strong>
-    @if (order.ExpectedShipDate.HasValue)
-    {
-        @order.ExpectedShipDate.Value.ToString("dd MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
-    }
-    else
-    {
-        <span>—</span>
-    }
-</strong>
+                            <strong>
+                                @if (order.ExpectedShipDate.HasValue)
+                                {
+                                    <span data-format-date="@order.ExpectedShipDate.Value.ToString("yyyy-MM-dd")">
+                                        @order.ExpectedShipDate.Value.ToString("dd MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </strong>
                         </div>
 
                         <div class="order-delivery-row">
@@ -97,7 +99,9 @@
                             <strong>
                                 @if (order.ExpectedDeliveryDate.HasValue)
                                 {
-                                    @order.ExpectedDeliveryDate.Value.ToString("dd MMM yyyy")
+                                    <span data-format-date="@order.ExpectedDeliveryDate.Value.ToString("yyyy-MM-dd")">
+                                        @order.ExpectedDeliveryDate.Value.ToString("dd MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
+                                    </span>
                                 }
                                 else
                                 {
@@ -156,3 +160,28 @@
         ← <span data-i18n="backToShop">Back to shop</span>
     </a>
 </section>
+
+<script>
+    function localizeOrderDates() {
+        const lang = document.documentElement.lang === 'ar' ? 'ar' : 'en';
+        const locale = lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB';
+        const formatter = new Intl.DateTimeFormat(locale, {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        });
+
+        document.querySelectorAll('[data-format-date]').forEach((el) => {
+            const raw = el.dataset.formatDate;
+            if (!raw) return;
+            const [y, m, d] = raw.split('-').map(Number);
+            const date = new Date(y, m - 1, d);
+            if (!Number.isNaN(date.getTime())) {
+                el.textContent = formatter.format(date);
+            }
+        });
+    }
+
+    localizeOrderDates();
+    document.addEventListener('nova-language-changed', localizeOrderDates);
+</script>
