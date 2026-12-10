@@ -2090,3 +2090,54 @@ html[data-theme="dark"] .file-upload-box input[type="file"]::file-selector-butto
         grid-template-columns: 1fr;
     }
 }
+/* =========================================
+   REVIEW FORM & DROPDOWN DARK MODE FIX
+========================================= */
+.review-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 18px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+html[data-theme="dark"] .review-form {
+    background: #202820;
+    border-color: #394439;
+    color: #f5f5ef;
+}
+
+html[data-theme="dark"] .review-form h3,
+html[data-theme="dark"] .review-form label {
+    color: #f5f5ef;
+}
+
+html[data-theme="dark"] .review-form select,
+html[data-theme="dark"] .review-form textarea {
+    background: #252d27;
+    color: #f5f5ef;
+    border-color: #394439;
+}
+
+html[data-theme="dark"] .review-form select option {
+    background: #202820;
+    color: #f5f5ef;
+}
+
+html[data-theme="dark"] .review-helpful-btn {
+    background: #252d27;
+    color: #f5f5ef;
+    border-color: #394439;
+}
+
+html[data-theme="dark"] .review-helpful-btn:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #19221b;
+}
+
+html[data-theme="dark"] .review-rating {
+    background: #2e2a1f;
+    color: #e6c36a;
+}
