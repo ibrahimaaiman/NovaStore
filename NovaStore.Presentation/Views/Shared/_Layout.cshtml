@@ -420,11 +420,12 @@ var categoryTranslationKeys = new Dictionary<string, string>(StringComparer.Ordi
         </footer>
     }
 
-    @if (TempData["Toast"] != null)
-    {
-        <div class="toast" role="status">✓ @TempData["Toast"]</div>
-    }
-
+ @if (TempData["Toast"] != null)
+{
+    <div class="toast" role="status">
+        ✓ <span data-i18n="@TempData["Toast"]">@TempData["Toast"]</span>
+    </div>
+}
     <script src="~/js/site.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
