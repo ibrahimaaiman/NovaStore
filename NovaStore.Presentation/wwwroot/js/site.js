@@ -155,6 +155,8 @@ const translations = {
         // Cart
         yourSelection: "YOUR SELECTION",
         shoppingBagHeading: "Your shopping bag.",
+        shoppingBagFirst: "Your shopping",
+        shoppingBagSecond: "bag.",
         shoppingBagDescription: "Everything you've picked, all in one place.",
         emptyBag: "Your bag is empty.",
         emptyBagDescription: "Looks like you haven't added anything yet.",
@@ -181,6 +183,7 @@ shippingCalculatedMessage: "Shipping cost will be calculated based on your gover
         // Checkout
         almostThere: "ALMOST THERE",
         checkoutHeading: "Complete your order.",
+        checkoutHeadingFirst: "Make it",
         checkoutDescription: "Add your delivery details and choose a payment method.",
         shippingInformation: "Shipping information",
         fullName: "Full name",
@@ -533,6 +536,8 @@ governorateMatrouh: "Matrouh",
         // Cart
         yourSelection: "اختياراتك",
         shoppingBagHeading: "سلة التسوق الخاصة بك.",
+        shoppingBagFirst: "سلة التسوق",
+        shoppingBagSecond: "الخاصة بك.",
         shoppingBagDescription: "كل المنتجات التي اخترتها في مكان واحد.",
         emptyBag: "سلتك فارغة.",
         emptyBagDescription: "يبدو أنك لم تضف أي منتجات بعد.",
@@ -559,6 +564,7 @@ shippingCalculatedMessage: "سيتم حساب تكلفة الشحن حسب ال�
         // Checkout
         almostThere: "أوشكت على الانتهاء",
         checkoutHeading: "أكمل طلبك.",
+        checkoutHeadingFirst: "اجعله",
         checkoutDescription: "أدخل بيانات التوصيل واختر طريقة الدفع.",
         shippingInformation: "بيانات التوصيل",
         fullName: "الاسم بالكامل",
