@@ -77,15 +77,11 @@ public class AdminController : Controller
 
             if (!AllowedImageExtensions.Contains(ext))
             {
-                ModelState.AddModelError(
-                    "imageFile",
-                    "Please upload a valid image (.jpg, .jpeg, .png, .webp, or .gif).");
+                ModelState.AddModelError("imageFile", "invalidImageFormat");
             }
             else if (imageFile.Length > MaxImageBytes)
             {
-                ModelState.AddModelError(
-                    "imageFile",
-                    "Image size must not exceed 5 MB.");
+                ModelState.AddModelError("imageFile", "imageTooLarge");
             }
         }
 
@@ -94,9 +90,7 @@ public class AdminController : Controller
                 category.Name.Equals(product.Category, StringComparison.OrdinalIgnoreCase)))
         {
             if (ModelState.IsValid)
-                ModelState.AddModelError(
-                    nameof(product.Category),
-                    "Choose an existing category.");
+                ModelState.AddModelError(nameof(product.Category), "chooseExistingCategory");
 
             if (!isNewProduct && existing is not null)
                 product.Image = existing.Image;
@@ -168,8 +162,7 @@ public class AdminController : Controller
     {
         if (!ModelState.IsValid || !_store.AddCategory(category))
         {
-            TempData["CategoryError"] =
-                "Enter a valid category name that is not already in use.";
+            TempData["CategoryError"] = "invalidCategoryName";
         }
         else
         {
@@ -187,8 +180,7 @@ public class AdminController : Controller
     {
         if (!ModelState.IsValid || !_store.UpdateCategory(category))
         {
-            TempData["CategoryError"] =
-                "Category could not be updated. Check its name and try again.";
+            TempData["CategoryError"] = "categoryUpdateFailed";
         }
         else
         {
@@ -203,8 +195,7 @@ public class AdminController : Controller
     {
         if (!_store.DeleteCategory(id))
         {
-            TempData["CategoryError"] =
-                "Move or delete this category's products before deleting the category.";
+            TempData["CategoryError"] = "categoryDeleteFailed";
         }
         else
         {
