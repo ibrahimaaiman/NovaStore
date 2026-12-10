@@ -21,12 +21,10 @@ public class CheckoutController : Controller
     private static readonly Dictionary<string, decimal> ShippingRates =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            // Cairo, Giza and Qalyubia
             ["Cairo"] = 50m,
             ["Giza"] = 50m,
             ["Qalyubia"] = 50m,
 
-            // Other governorates shown in the Upper Egypt shipping section
             ["Alexandria"] = 70m,
             ["Beheira"] = 70m,
             ["Kafr El Sheikh"] = 70m,
@@ -43,7 +41,6 @@ public class CheckoutController : Controller
             ["Matrouh"] = 70m,
             ["Red Sea"] = 70m,
 
-            // Upper Egypt governorates shown in the Other shipping section
             ["Fayoum"] = 80m,
             ["Beni Suef"] = 80m,
             ["Minya"] = 80m,
@@ -53,6 +50,28 @@ public class CheckoutController : Controller
             ["Luxor"] = 80m,
             ["Aswan"] = 80m,
             ["New Valley"] = 80m
+        };
+
+    private static readonly HashSet<string> UpperEgyptGovernorates =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Fayoum",
+            "Beni Suef",
+            "Minya",
+            "Assiut",
+            "Sohag",
+            "Qena",
+            "Luxor",
+            "Aswan",
+            "New Valley"
+        };
+
+    private static readonly HashSet<string> CairoRegionGovernorates =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Cairo",
+            "Giza",
+            "Qalyubia"
         };
 
     public CheckoutController(
@@ -150,12 +169,23 @@ public class CheckoutController : Controller
         if (user is null)
             return Challenge();
 
+        var orderDate = DateTime.UtcNow;
+        var expectedShipDate = orderDate.Date.AddDays(2);
+        var expectedDeliveryDate = GetExpectedDeliveryDate(
+            input.Governorate,
+            orderDate.Date
+        );
+
         var order = new Order
         {
             Id = "NV-" +
-                 DateTime.UtcNow.ToString("yyyyMMdd") +
+                 orderDate.ToString("yyyyMMdd") +
                  "-" +
                  Guid.NewGuid().ToString("N")[..6].ToUpperInvariant(),
+
+            CreatedAt = orderDate,
+            ExpectedShipDate = expectedShipDate,
+            ExpectedDeliveryDate = expectedDeliveryDate,
 
             Customer = new CheckoutInput
             {
@@ -197,6 +227,7 @@ public class CheckoutController : Controller
                     "Could not send confirmation email for order {OrderId} to customer {CustomerId}",
                     order.Id,
                     user.Id);
+
                 TempData["Toast"] =
                     "Your order was placed, but we could not send the confirmation email.";
             }
@@ -245,6 +276,19 @@ public class CheckoutController : Controller
             _store.SaveCart(customerId, new Cart());
 
         return RedirectToAction("Success", new { id = order.Id });
+    }
+
+    private static DateTime GetExpectedDeliveryDate(
+        string governorate,
+        DateTime orderDate)
+    {
+        if (CairoRegionGovernorates.Contains(governorate))
+            return orderDate.AddDays(3);
+
+        if (UpperEgyptGovernorates.Contains(governorate))
+            return orderDate.AddDays(4);
+
+        return orderDate.AddDays(5);
     }
 
     private List<CartDisplay> CurrentLines()
