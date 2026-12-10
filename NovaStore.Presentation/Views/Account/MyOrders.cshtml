@@ -37,6 +37,10 @@
         <div class="orders-list">
             @foreach (var order in Model)
             {
+                var canCancel =
+                    string.Equals(order.Status, "New", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(order.Status, "Processing", StringComparison.OrdinalIgnoreCase);
+
                 <article class="order-card">
                     <div class="order-card-head">
                         <div>
@@ -124,6 +128,25 @@
                             </div>
                         }
                     </div>
+
+                    @if (canCancel)
+                    {
+                        <form asp-controller="Account"
+                              asp-action="CancelOrder"
+                              method="post"
+                              class="order-cancel-form">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden" name="orderId" value="@order.Id" />
+
+                            <button type="submit"
+                                    class="btn btn-dark order-cancel-button"
+                                    data-i18n="cancelOrder">
+                                Cancel order
+                            </button>
+                        </form>
+                    }
                 </article>
             }
         </div>
