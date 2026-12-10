@@ -2141,3 +2141,32 @@ html[data-theme="dark"] .review-rating {
     background: #2e2a1f;
     color: #e6c36a;
 }
+/* =========================================
+   ADMIN CONFIRM DELIVERY BUTTON FIX
+========================================= */
+.admin-table .confirm-delivery-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: #1c271d;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.admin-table .confirm-delivery-btn:hover {
+    background: #394c2d;
+}
+
+html[data-theme="dark"] .admin-table .confirm-delivery-btn {
+    background: #d8ef80;
+    color: #19221b;
+}
+
+html[data-theme="dark"] .admin-table .confirm-delivery-btn:hover {
+    background: #c5e66b;
+}
