@@ -16,6 +16,7 @@
 
     .checkout-form .field label {
         font-weight: 600;
+        color: var(--text-main);
     }
 
     .checkout-form .field input,
@@ -23,16 +24,24 @@
     .checkout-form .field textarea {
         width: 100%;
         padding: 14px;
-        border: 1px solid #deded8;
+        border: 1px solid var(--border-main);
         border-radius: 5px;
+        background: var(--input-bg);
+        color: var(--text-main);
         outline: none;
         font: inherit;
+    }
+
+    .checkout-form .field select option,
+    .checkout-form .field select optgroup {
+        background: var(--surface-bg);
+        color: var(--text-main);
     }
 
     .checkout-form .field input:focus,
     .checkout-form .field select:focus,
     .checkout-form .field textarea:focus {
-        border-color: #222;
+        border-color: #9bc646;
     }
 
     .checkout-form .field input.invalid,
@@ -46,6 +55,10 @@
         min-height: 0;
     }
 
+    html[data-theme="dark"] .field-error {
+        color: #ff8a7a;
+    }
+
     .field-error:empty {
         display: none;
     }
@@ -57,13 +70,20 @@
     .payment-notice {
         margin: 22px 0;
         padding: 15px;
-        background: #f5f4f0;
+        background: var(--card-bg);
+        color: var(--text-main);
+        border: 1px solid var(--border-main);
         border-radius: 5px;
+    }
+
+    .payment-notice b {
+        color: var(--text-main);
     }
 
     .payment-notice p {
         margin: 5px 0 0;
         font-size: 13px;
+        color: var(--muted);
     }
 
     .checkout-form .form-grid {
@@ -571,3 +591,4 @@
         input.addEventListener("change", () => clearError(input));
     });
 </script>
+```[cite: 22]
