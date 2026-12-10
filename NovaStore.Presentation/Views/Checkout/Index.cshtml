@@ -132,45 +132,52 @@
             </div>
 
             <div class="field">
-                <label asp-for="Governorate">Governorate</label>
+                <label asp-for="Governorate" data-i18n="governorateLabel">
+                    Governorate
+                </label>
 
                 <select asp-for="Governorate" id="Governorate">
-                    <option value="">Choose your governorate</option>
+                    <option value="" data-i18n="selectGovernorate">
+                        Choose your governorate
+                    </option>
 
-                    <optgroup label="50 EGP - Cairo Region">
-                        <option value="Cairo">Cairo</option>
-                        <option value="Giza">Giza</option>
-                        <option value="Qalyubia">Qalyubia</option>
+                    <optgroup label="50 EGP - Cairo Region"
+                              data-i18n-label="shippingCairoRegion">
+                        <option value="Cairo" data-i18n="governorateCairo">Cairo</option>
+                        <option value="Giza" data-i18n="governorateGiza">Giza</option>
+                        <option value="Qalyubia" data-i18n="governorateQalyubia">Qalyubia</option>
                     </optgroup>
 
-                    <optgroup label="70 EGP - Upper Egypt">
-                        <option value="Alexandria">Alexandria</option>
-                        <option value="Beheira">Beheira</option>
-                        <option value="Kafr El Sheikh">Kafr El Sheikh</option>
-                        <option value="Gharbia">Gharbia</option>
-                        <option value="Monufia">Monufia</option>
-                        <option value="Dakahlia">Dakahlia</option>
-                        <option value="Damietta">Damietta</option>
-                        <option value="Sharqia">Sharqia</option>
-                        <option value="Port Said">Port Said</option>
-                        <option value="Ismailia">Ismailia</option>
-                        <option value="Suez">Suez</option>
-                        <option value="North Sinai">North Sinai</option>
-                        <option value="South Sinai">South Sinai</option>
-                        <option value="Matrouh">Matrouh</option>
-                        <option value="Red Sea">Red Sea</option>
+                    <optgroup label="70 EGP - Other Governorates"
+                              data-i18n-label="shippingOtherGovernorates">
+                        <option value="Alexandria" data-i18n="governorateAlexandria">Alexandria</option>
+                        <option value="Beheira" data-i18n="governorateBeheira">Beheira</option>
+                        <option value="Kafr El Sheikh" data-i18n="governorateKafrElSheikh">Kafr El Sheikh</option>
+                        <option value="Gharbia" data-i18n="governorateGharbia">Gharbia</option>
+                        <option value="Monufia" data-i18n="governorateMonufia">Monufia</option>
+                        <option value="Dakahlia" data-i18n="governorateDakahlia">Dakahlia</option>
+                        <option value="Damietta" data-i18n="governorateDamietta">Damietta</option>
+                        <option value="Sharqia" data-i18n="governorateSharqia">Sharqia</option>
+                        <option value="Port Said" data-i18n="governoratePortSaid">Port Said</option>
+                        <option value="Ismailia" data-i18n="governorateIsmailia">Ismailia</option>
+                        <option value="Suez" data-i18n="governorateSuez">Suez</option>
+                        <option value="North Sinai" data-i18n="governorateNorthSinai">North Sinai</option>
+                        <option value="South Sinai" data-i18n="governorateSouthSinai">South Sinai</option>
+                        <option value="Matrouh" data-i18n="governorateMatrouh">Matrouh</option>
+                        <option value="Red Sea" data-i18n="governorateRedSea">Red Sea</option>
                     </optgroup>
 
-                    <optgroup label="80 EGP - Other Governorates">
-                        <option value="Fayoum">Fayoum</option>
-                        <option value="Beni Suef">Beni Suef</option>
-                        <option value="Minya">Minya</option>
-                        <option value="Assiut">Assiut</option>
-                        <option value="Sohag">Sohag</option>
-                        <option value="Qena">Qena</option>
-                        <option value="Luxor">Luxor</option>
-                        <option value="Aswan">Aswan</option>
-                        <option value="New Valley">New Valley</option>
+                    <optgroup label="80 EGP - Upper Egypt"
+                              data-i18n-label="shippingUpperEgypt">
+                        <option value="Fayoum" data-i18n="governorateFayoum">Fayoum</option>
+                        <option value="Beni Suef" data-i18n="governorateBeniSuef">Beni Suef</option>
+                        <option value="Minya" data-i18n="governorateMinya">Minya</option>
+                        <option value="Assiut" data-i18n="governorateAssiut">Assiut</option>
+                        <option value="Sohag" data-i18n="governorateSohag">Sohag</option>
+                        <option value="Qena" data-i18n="governorateQena">Qena</option>
+                        <option value="Luxor" data-i18n="governorateLuxor">Luxor</option>
+                        <option value="Aswan" data-i18n="governorateAswan">Aswan</option>
+                        <option value="New Valley" data-i18n="governorateNewValley">New Valley</option>
                     </optgroup>
                 </select>
 
@@ -348,7 +355,7 @@
 
         <div>
             <span data-i18n="shipping">Shipping</span>
-            <b id="shippingDisplay">Select governorate</b>
+            <b id="shippingDisplay">Choose your governorate</b>
         </div>
 
         <div class="summary-total">
@@ -383,9 +390,6 @@
     const walletPhoneInput = document.getElementById("WalletPhone");
 
     function updateShipping() {
-        const selectedOption =
-            governorateSelect.options[governorateSelect.selectedIndex];
-
         const rates = {
             "Cairo": 50,
             "Giza": 50,
@@ -418,18 +422,23 @@
             "New Valley": 80
         };
 
+        const isArabic = document.documentElement.lang === "ar";
         const rate = rates[governorateSelect.value] || 0;
+
         let shipping = 0;
 
         if (subtotal >= 1500) {
-            shippingDisplay.textContent = "FREE";
+            shippingDisplay.textContent = isArabic ? "مجاني" : "FREE";
         }
         else if (rate > 0) {
             shipping = rate;
-            shippingDisplay.textContent = rate.toFixed(2) + " EGP";
+
+            shippingDisplay.textContent =
+                rate.toFixed(2) + (isArabic ? " جنيه" : " EGP");
         }
         else {
-            shippingDisplay.textContent = "Select governorate";
+            shippingDisplay.textContent =
+                isArabic ? "اختر المحافظة" : "Choose your governorate";
         }
 
         const total = subtotal + shipping;
@@ -442,6 +451,8 @@
 
     governorateSelect.addEventListener("change", updateShipping);
     updateShipping();
+
+    document.addEventListener("nova-language-changed", updateShipping);
 
     function updatePaymentFields() {
         cardFields.style.display =
@@ -553,7 +564,7 @@
                 showError(year, "Enter the year using two digits.");
                 valid = false;
             } else clearError(year);
-            
+
             if (!/^\d{3}$/.test(cvvInput.value)) {
                 showError(cvvInput, "CVV must contain exactly 3 digits.");
                 valid = false;
