@@ -218,7 +218,14 @@ public class AccountController : Controller
 
         try
         {
-            await _users.RequestPasswordReset(input.Email);
+            var emailSent = await _users.RequestPasswordReset(input.Email);
+            if (!emailSent)
+            {
+                ModelState.AddModelError(nameof(input.Email),
+                    "This email address is not registered for password recovery.");
+                return View(input);
+            }
+
             TempData["ResetEmail"] = input.Email.Trim();
             return RedirectToAction(nameof(VerifyPasswordResetCode));
         }
