@@ -129,50 +129,53 @@
             </div>
 
             <div class="field">
-                <label asp-for="Governorate">Governorate</label>
 
-                <select asp-for="Governorate" id="Governorate">
-                    <option value="">Choose your governorate</option>
+<div class="field">
+    <label asp-for="Governorate" data-i18n="governorate">Governorate</label>
 
-                    <optgroup label="50 EGP - Cairo Region">
-                        <option value="Cairo">Cairo</option>
-                        <option value="Giza">Giza</option>
-                        <option value="Qalyubia">Qalyubia</option>
-                    </optgroup>
+    <select asp-for="Governorate" id="Governorate">
+        <option value="" data-i18n="selectGovernorate">Select your governorate</option>
 
-                    <optgroup label="70 EGP - Upper Egypt">
-                        <option value="Alexandria">Alexandria</option>
-                        <option value="Beheira">Beheira</option>
-                        <option value="Kafr El Sheikh">Kafr El Sheikh</option>
-                        <option value="Gharbia">Gharbia</option>
-                        <option value="Monufia">Monufia</option>
-                        <option value="Dakahlia">Dakahlia</option>
-                        <option value="Damietta">Damietta</option>
-                        <option value="Sharqia">Sharqia</option>
-                        <option value="Port Said">Port Said</option>
-                        <option value="Ismailia">Ismailia</option>
-                        <option value="Suez">Suez</option>
-                        <option value="North Sinai">North Sinai</option>
-                        <option value="South Sinai">South Sinai</option>
-                        <option value="Matrouh">Matrouh</option>
-                        <option value="Red Sea">Red Sea</option>
-                    </optgroup>
+        <optgroup label="50 EGP - Cairo Region" data-i18n="shippingCairoRegion">
+            <option value="Cairo" data-i18n="governorateCairo">Cairo</option>
+            <option value="Giza" data-i18n="governorateGiza">Giza</option>
+            <option value="Qalyubia" data-i18n="governorateQalyubia">Qalyubia</option>
+        </optgroup>
 
-                    <optgroup label="80 EGP - Other Governorates">
-                        <option value="Fayoum">Fayoum</option>
-                        <option value="Beni Suef">Beni Suef</option>
-                        <option value="Minya">Minya</option>
-                        <option value="Assiut">Assiut</option>
-                        <option value="Sohag">Sohag</option>
-                        <option value="Qena">Qena</option>
-                        <option value="Luxor">Luxor</option>
-                        <option value="Aswan">Aswan</option>
-                        <option value="New Valley">New Valley</option>
-                    </optgroup>
-                </select>
+        <optgroup label="70 EGP - Upper Egypt" data-i18n="shippingUpperEgypt">
+            <option value="Alexandria" data-i18n="governorateAlexandria">Alexandria</option>
+            <option value="Beheira" data-i18n="governorateBeheira">Beheira</option>
+            <option value="Kafr El Sheikh" data-i18n="governorateKafrElSheikh">Kafr El Sheikh</option>
+            <option value="Gharbia" data-i18n="governorateGharbia">Gharbia</option>
+            <option value="Monufia" data-i18n="governorateMonufia">Monufia</option>
+            <option value="Dakahlia" data-i18n="governorateDakahlia">Dakahlia</option>
+            <option value="Damietta" data-i18n="governorateDamietta">Damietta</option>
+            <option value="Sharqia" data-i18n="governorateSharqia">Sharqia</option>
+            <option value="Port Said" data-i18n="governoratePortSaid">Port Said</option>
+            <option value="Ismailia" data-i18n="governorateIsmailia">Ismailia</option>
+            <option value="Suez" data-i18n="governorateSuez">Suez</option>
+            <option value="North Sinai" data-i18n="governorateNorthSinai">North Sinai</option>
+            <option value="South Sinai" data-i18n="governorateSouthSinai">South Sinai</option>
+            <option value="Matrouh" data-i18n="governorateMatrouh">Matrouh</option>
+            <option value="Red Sea" data-i18n="governorateRedSea">Red Sea</option>
+        </optgroup>
 
-                <span asp-validation-for="Governorate" class="field-error"></span>
-            </div>
+        <optgroup label="80 EGP - Other Governorates" data-i18n="shippingOtherGovernorates">
+            <option value="Fayoum" data-i18n="governorateFayoum">Fayoum</option>
+            <option value="Beni Suef" data-i18n="governorateBeniSuef">Beni Suef</option>
+            <option value="Minya" data-i18n="governorateMinya">Minya</option>
+            <option value="Assiut" data-i18n="governorateAssiut">Assiut</option>
+            <option value="Sohag" data-i18n="governorateSohag">Sohag</option>
+            <option value="Qena" data-i18n="governorateQena">Qena</option>
+            <option value="Luxor" data-i18n="governorateLuxor">Luxor</option>
+            <option value="Aswan" data-i18n="governorateAswan">Aswan</option>
+            <option value="New Valley" data-i18n="governorateNewValley">New Valley</option>
+        </optgroup>
+    </select>
+
+    <span asp-validation-for="Governorate" class="field-error"></span>
+</div>
+
 
             <div class="field wide">
                 <label asp-for="Address" data-i18n="deliveryAddress">Delivery address</label>
