@@ -77,16 +77,16 @@
                                 Expected shipping date
                             </span>
 
-                            <strong>
-                                @if (order.ExpectedShipDate.HasValue)
-                                {
-                                    @order.ExpectedShipDate.Value.ToString("dd MMM yyyy")
-                                }
-                                else
-                                {
-                                    <span>—</span>
-                                }
-                            </strong>
+                           <strong>
+    @if (order.ExpectedShipDate.HasValue)
+    {
+        @order.ExpectedShipDate.Value.ToString("dd MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
+    }
+    else
+    {
+        <span>—</span>
+    }
+</strong>
                         </div>
 
                         <div class="order-delivery-row">
