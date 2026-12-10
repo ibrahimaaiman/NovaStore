@@ -322,6 +322,8 @@ shippingCalculatedMessage: "Shipping cost will be calculated based on your gover
         exploreShop: "Explore the shop",
         backToProfile: "Back to profile",
         cancelOrder: "Cancel order",
+        expectedShipping: "Expected shipping date",
+expectedDelivery: "Expected delivery date",
 
         // Login
         goodToSeeYouAgain: "GOOD TO SEE YOU AGAIN",
@@ -750,6 +752,8 @@ shippingCalculatedMessage: "سيتم حساب تكلفة الشحن حسب ال�
         exploreShop: "استكشف المتجر",
         backToProfile: "العودة إلى الملف الشخصي",
         cancelOrder: "إلغاء الطلب",
+        expectedShipping: "موعد الشحن المتوقع",
+expectedDelivery: "موعد التوصيل المتوقع",
 
         // Login
         goodToSeeYouAgain: "سعداء برؤيتك مجددًا",
