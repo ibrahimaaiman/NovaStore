@@ -30,15 +30,20 @@
         </a>
 
         @foreach (var c in categories)
-        {
-            <a class="@(ViewBag.Category == c ? "selected" : "")"
-               asp-action="Index"
-               asp-route-category="@c"
-               asp-route-q="@ViewBag.Query"
-               asp-route-sort="@ViewBag.Sort">
-                @c <span>↗</span>
-            </a>
-        }
+{
+    var translationKey = categoryTranslationKeys.TryGetValue(c, out var key)
+        ? key
+        : "";
+
+    <a class="@(ViewBag.Category == c ? "selected" : "")"
+       asp-action="Index"
+       asp-route-category="@c"
+       asp-route-q="@ViewBag.Query"
+       asp-route-sort="@ViewBag.Sort"
+       data-i18n="@translationKey">
+        @c <span>↗</span>
+    </a>
+}
 
         <div class="filter-note">
             <span data-i18n="filterNote">✳ Good things, great prices.</span>
