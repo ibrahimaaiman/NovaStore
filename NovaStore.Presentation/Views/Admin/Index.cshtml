@@ -225,7 +225,7 @@
                 <tbody>
                     @foreach (var o in orders)
                     {
-                        <tr>
+                        <tr id="order-@o.Id">
                             <td class="order-id-cell">
                                 <strong class="order-code">#@o.Id</strong>
                                 <small class="order-date">@o.CreatedAt.ToLocalTime().ToString("dd MMM yyyy · hh:mm tt")</small>
