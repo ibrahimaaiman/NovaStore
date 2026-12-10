@@ -25,7 +25,8 @@ public class AccountController : Controller
         _store = store;
     }
 
-    private string? CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
+    private string? CurrentUserId =>
+        User.FindFirstValue(ClaimTypes.NameIdentifier);
 
     [HttpGet]
     public async Task<IActionResult> Register(string? returnUrl = null)
@@ -41,26 +42,31 @@ public class AccountController : Controller
     public async Task<IActionResult> Register(RegisterInput input, string? returnUrl = null)
     {
         ViewBag.ReturnUrl = returnUrl;
+
         if (!ModelState.IsValid)
             return View(input);
 
         (ApplicationUser? User, Microsoft.AspNetCore.Identity.IdentityResult Result) registration;
+
         try
         {
             registration = await _users.Register(input);
         }
         catch (InvalidOperationException)
         {
-            ModelState.AddModelError(string.Empty, "Email delivery is not configured. Please try again later.");
+            ModelState.AddModelError(string.Empty,
+                "Email delivery is not configured. Please try again later.");
             return View(input);
         }
         catch (SmtpException)
         {
-            ModelState.AddModelError(string.Empty, "We could not send your verification code. Please try again.");
+            ModelState.AddModelError(string.Empty,
+                "We could not send your verification code. Please try again.");
             return View(input);
         }
 
         var (user, result) = registration;
+
         if (!result.Succeeded || user is null)
         {
             AddIdentityErrors(result.Errors, nameof(input.UserName));
@@ -69,6 +75,7 @@ public class AccountController : Controller
 
         HttpContext.Session.SetString(PendingLoginUser, user.Id);
         HttpContext.Session.SetString(PendingLoginReturnUrl, returnUrl ?? "");
+
         return RedirectToAction(nameof(VerifyRegistrationCode));
     }
 
@@ -85,6 +92,7 @@ public class AccountController : Controller
     public async Task<IActionResult> VerifyRegistrationCode(LoginOtpInput input)
     {
         var userId = HttpContext.Session.GetString(PendingLoginUser);
+
         if (string.IsNullOrWhiteSpace(userId))
             return RedirectToAction(nameof(Register));
 
@@ -93,13 +101,16 @@ public class AccountController : Controller
 
         if (!await _users.VerifyRegistrationOtp(userId, input.Code))
         {
-            ModelState.AddModelError(nameof(input.Code), "The code is incorrect or has expired.");
+            ModelState.AddModelError(nameof(input.Code),
+                "The code is incorrect or has expired.");
             return View(input);
         }
 
         var returnUrl = HttpContext.Session.GetString(PendingLoginReturnUrl);
+
         HttpContext.Session.Remove(PendingLoginUser);
         HttpContext.Session.Remove(PendingLoginReturnUrl);
+
         TempData["Toast"] = "Welcome to NOVA! Your account has been verified.";
 
         return !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
@@ -114,6 +125,7 @@ public class AccountController : Controller
             return await AuthenticatedDestination();
 
         ViewBag.ReturnUrl = returnUrl;
+
         return View(new LoginInput
         {
             AccountType = accountType is "Admin" or "User" ? accountType : "User"
@@ -124,26 +136,31 @@ public class AccountController : Controller
     public async Task<IActionResult> Login(LoginInput input, string? returnUrl = null)
     {
         ViewBag.ReturnUrl = returnUrl;
+
         if (!ModelState.IsValid)
             return View(input);
 
         (ApplicationUser? User, Microsoft.AspNetCore.Identity.SignInResult Result, bool RequiresOtp) login;
+
         try
         {
             login = await _users.Login(input);
         }
         catch (InvalidOperationException)
         {
-            ModelState.AddModelError(string.Empty, "Email delivery is not configured. Please try again later.");
+            ModelState.AddModelError(string.Empty,
+                "Email delivery is not configured. Please try again later.");
             return View(input);
         }
         catch (SmtpException)
         {
-            ModelState.AddModelError(string.Empty, "We could not send your verification code. Please try again.");
+            ModelState.AddModelError(string.Empty,
+                "We could not send your verification code. Please try again.");
             return View(input);
         }
 
         var (user, result, requiresOtp) = login;
+
         if (!result.Succeeded || user is null)
         {
             ModelState.AddModelError(string.Empty,
@@ -156,10 +173,12 @@ public class AccountController : Controller
             HttpContext.Session.SetString(PendingLoginUser, user.Id);
             HttpContext.Session.SetString(PendingLoginRemember, input.RememberMe.ToString());
             HttpContext.Session.SetString(PendingLoginReturnUrl, returnUrl ?? "");
+
             return RedirectToAction(nameof(VerifyLoginCode));
         }
 
         TempData["Toast"] = "You are now signed in.";
+
         if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
             return LocalRedirect(returnUrl);
 
@@ -181,20 +200,26 @@ public class AccountController : Controller
     public async Task<IActionResult> VerifyLoginCode(LoginOtpInput input)
     {
         var userId = HttpContext.Session.GetString(PendingLoginUser);
+
         if (string.IsNullOrWhiteSpace(userId))
             return RedirectToAction(nameof(Login));
 
         if (!ModelState.IsValid)
             return View(input);
 
-        var rememberMe = bool.TryParse(HttpContext.Session.GetString(PendingLoginRemember), out var remember) && remember;
+        var rememberMe =
+            bool.TryParse(HttpContext.Session.GetString(PendingLoginRemember), out var remember)
+            && remember;
+
         if (!await _users.VerifyLoginOtp(userId, input.Code, rememberMe))
         {
-            ModelState.AddModelError(nameof(input.Code), "The code is incorrect or has expired.");
+            ModelState.AddModelError(nameof(input.Code),
+                "The code is incorrect or has expired.");
             return View(input);
         }
 
         var returnUrl = HttpContext.Session.GetString(PendingLoginReturnUrl);
+
         HttpContext.Session.Remove(PendingLoginUser);
         HttpContext.Session.Remove(PendingLoginRemember);
         HttpContext.Session.Remove(PendingLoginReturnUrl);
@@ -203,13 +228,15 @@ public class AccountController : Controller
             return LocalRedirect(returnUrl);
 
         var user = await CurrentUser();
+
         return user is not null && await _users.IsInRole(user, "Admin")
             ? RedirectToAction("Index", "Admin")
             : RedirectToAction(nameof(Profile));
     }
 
     [HttpGet]
-    public IActionResult ForgotPassword() => View(new ForgotPasswordInput());
+    public IActionResult ForgotPassword() =>
+        View(new ForgotPasswordInput());
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordInput input)
@@ -220,6 +247,7 @@ public class AccountController : Controller
         try
         {
             var emailSent = await _users.RequestPasswordReset(input.Email);
+
             if (!emailSent)
             {
                 ModelState.AddModelError(nameof(input.Email),
@@ -232,11 +260,13 @@ public class AccountController : Controller
         }
         catch (InvalidOperationException)
         {
-            ModelState.AddModelError(string.Empty, "Email delivery is not configured. Please try again later.");
+            ModelState.AddModelError(string.Empty,
+                "Email delivery is not configured. Please try again later.");
         }
         catch (SmtpException)
         {
-            ModelState.AddModelError(string.Empty, "We could not send a reset code. Please try again.");
+            ModelState.AddModelError(string.Empty,
+                "We could not send a reset code. Please try again.");
         }
 
         return View(input);
@@ -246,6 +276,7 @@ public class AccountController : Controller
     public IActionResult VerifyPasswordResetCode()
     {
         var email = TempData.Peek("ResetEmail") as string;
+
         return string.IsNullOrWhiteSpace(email)
             ? RedirectToAction(nameof(ForgotPassword))
             : View(new PasswordResetCodeInput { Email = email });
@@ -258,14 +289,17 @@ public class AccountController : Controller
             return View(input);
 
         var reset = await _users.VerifyPasswordResetCode(input.Email, input.Code);
+
         if (reset is null || string.IsNullOrWhiteSpace(reset.Value.Token))
         {
-            ModelState.AddModelError(nameof(input.Code), "The code is incorrect or has expired.");
+            ModelState.AddModelError(nameof(input.Code),
+                "The code is incorrect or has expired.");
             return View(input);
         }
 
         HttpContext.Session.SetString(PasswordResetUser, reset.Value.UserId);
         HttpContext.Session.SetString(PasswordResetToken, reset.Value.Token);
+
         return RedirectToAction(nameof(ResetPassword));
     }
 
@@ -283,6 +317,7 @@ public class AccountController : Controller
     {
         var userId = HttpContext.Session.GetString(PasswordResetUser);
         var token = HttpContext.Session.GetString(PasswordResetToken);
+
         if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token))
             return RedirectToAction(nameof(ForgotPassword));
 
@@ -290,16 +325,20 @@ public class AccountController : Controller
             return View(input);
 
         var result = await _users.ResetPassword(userId, token, input.Password);
+
         if (!result.Succeeded)
         {
             foreach (var error in result.Errors)
                 ModelState.AddModelError(nameof(input.Password), error.Description);
+
             return View(input);
         }
 
         HttpContext.Session.Remove(PasswordResetUser);
         HttpContext.Session.Remove(PasswordResetToken);
+
         TempData["Toast"] = "Your password has been reset. Please sign in.";
+
         return RedirectToAction(nameof(Login));
     }
 
@@ -307,6 +346,7 @@ public class AccountController : Controller
     public async Task<IActionResult> Profile()
     {
         var user = await CurrentUser();
+
         if (user is null)
             return Challenge();
 
@@ -327,10 +367,12 @@ public class AccountController : Controller
             return View(input);
 
         var user = await CurrentUser();
+
         if (user is null)
             return Challenge();
 
         var result = await _users.UpdateProfile(user, input);
+
         if (!result.Succeeded)
         {
             AddIdentityErrors(result.Errors, nameof(input.Email));
@@ -338,6 +380,7 @@ public class AccountController : Controller
         }
 
         TempData["Toast"] = "Your profile has been updated.";
+
         return RedirectToAction(nameof(Profile));
     }
 
@@ -345,59 +388,65 @@ public class AccountController : Controller
     public async Task<IActionResult> MyOrders()
     {
         var user = await CurrentUser();
+
         if (user is null)
             return Challenge();
 
         var email = user.Email ?? string.Empty;
+
         var orders = _store.Orders()
-            .Where(order => order.CustomerId == user.Id ||
+            .Where(order =>
+                order.CustomerId == user.Id ||
                 (string.IsNullOrEmpty(order.CustomerId) &&
-                 string.Equals(order.Customer?.Email, email, StringComparison.OrdinalIgnoreCase)))
+                 string.Equals(
+                     order.Customer.Email,
+                     email,
+                     StringComparison.OrdinalIgnoreCase)))
             .ToList();
 
         return View(orders);
     }
 
-    // Allows a customer to cancel only their own New or Processing order.
     [Authorize(Roles = "User"), HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelOrder(int orderId)
     {
         var user = await CurrentUser();
+
         if (user is null)
             return Challenge();
 
         var email = user.Email ?? string.Empty;
 
-        var order = _store.Orders().FirstOrDefault(order => order.Id == orderId);
-
-        // Do not reveal whether an order exists if it does not belong to this customer.
-        var belongsToUser = order is not null &&
+        // Find only an order belonging to the currently signed-in customer.
+        var order = _store.Orders().FirstOrDefault(order =>
+            order.Id == orderId &&
             (order.CustomerId == user.Id ||
              (string.IsNullOrEmpty(order.CustomerId) &&
-              string.Equals(order.Customer?.Email, email, StringComparison.OrdinalIgnoreCase)));
+              string.Equals(
+                  order.Customer?.Email,
+                  email,
+                  StringComparison.OrdinalIgnoreCase))));
 
-        if (!belongsToUser || order is null)
+        if (order is null)
         {
             TempData["Toast"] = "The order could not be found.";
-            TempData["ToastAr"] = "لم يتم العثور على الطلب.";
             return RedirectToAction(nameof(MyOrders));
         }
 
-        var canBeCancelled =
+        // Cancellation is allowed only before the order is shipped.
+        var canCancel =
             string.Equals(order.Status, "New", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(order.Status, "Processing", StringComparison.OrdinalIgnoreCase);
 
-        if (!canBeCancelled)
+        if (!canCancel)
         {
             TempData["Toast"] = "This order can no longer be cancelled.";
-            TempData["ToastAr"] = "لا يمكن إلغاء هذا الطلب في حالته الحالية.";
             return RedirectToAction(nameof(MyOrders));
         }
 
         _store.UpdateStatus(orderId, "Cancelled");
 
         TempData["Toast"] = "Your order has been cancelled successfully.";
-        TempData["ToastAr"] = "تم إلغاء طلبك بنجاح.";
 
         return RedirectToAction(nameof(MyOrders));
     }
@@ -406,7 +455,9 @@ public class AccountController : Controller
     public async Task<IActionResult> Logout()
     {
         await _users.SignOut();
+
         TempData["Toast"] = "You have been signed out.";
+
         return RedirectToAction("Index", "Home");
     }
 
@@ -421,13 +472,15 @@ public class AccountController : Controller
     private async Task<IActionResult> AuthenticatedDestination()
     {
         var user = await CurrentUser();
+
         if (user is not null && await _users.IsInRole(user, "Admin"))
             return RedirectToAction("Index", "Admin");
 
         return RedirectToAction(nameof(Profile));
     }
 
-    private void AddIdentityErrors(IEnumerable<Microsoft.AspNetCore.Identity.IdentityError> errors,
+    private void AddIdentityErrors(
+        IEnumerable<Microsoft.AspNetCore.Identity.IdentityError> errors,
         string fallbackKey)
     {
         foreach (var error in errors)
