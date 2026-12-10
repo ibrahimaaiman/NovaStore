@@ -27,7 +27,20 @@
         <input asp-for="Id" type="hidden" />
         <input asp-for="Image" type="hidden" />
 
-        <div asp-validation-summary="All" class="validation"></div>
+        @if (ViewData.ModelState.ErrorCount > 0)
+        {
+            <div class="validation">
+                @foreach (var state in ViewData.ModelState.Values)
+                {
+                    foreach (var error in state.Errors)
+                    {
+                        <div>
+                            <span data-i18n="@error.ErrorMessage">@error.ErrorMessage</span>
+                        </div>
+                    }
+                }
+            </div>
+        }
 
         <div class="form-grid">
             <label>
@@ -64,6 +77,7 @@
                            name="imageFile"
                            accept=".jpg,.jpeg,.png,.webp,.gif,image/*"
                            onchange="previewEditImage(this)" />
+
                     <img id="editProductPreview"
                          src="@Model.Image"
                          alt="@Model.Name"
