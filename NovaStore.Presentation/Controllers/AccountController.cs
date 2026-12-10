@@ -408,7 +408,7 @@ public class AccountController : Controller
     }
 
     [Authorize(Roles = "User"), HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> CancelOrder(int orderId)
+    public async Task<IActionResult> CancelOrder(string orderId)
     {
         var user = await CurrentUser();
 
