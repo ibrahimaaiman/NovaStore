@@ -155,12 +155,12 @@ public sealed class UserService : IUserService
         return true;
     }
 
-    public async Task RequestPasswordReset(string email)
+    public async Task<bool> RequestPasswordReset(string email)
     {
         var user = await _users.FindByEmail(email.Trim());
         if (user is null || string.IsNullOrWhiteSpace(user.Email) ||
             await _userManager.IsInRoleAsync(user, "Admin"))
-            return;
+            return false;
 
         var code = CreateOtp();
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
@@ -174,6 +174,8 @@ public sealed class UserService : IUserService
             _cache.Remove(ResetOtpKey(user.Id));
             throw;
         }
+
+        return true;
     }
 
     public async Task<(string UserId, string Token)?> VerifyPasswordResetCode(string email, string code)

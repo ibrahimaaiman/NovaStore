@@ -12,7 +12,7 @@ public interface IUserService
 
     Task<bool> VerifyLoginOtp(string userId, string code, bool rememberMe);
 
-    Task RequestPasswordReset(string email);
+    Task<bool> RequestPasswordReset(string email);
 
     Task<(string UserId, string Token)?> VerifyPasswordResetCode(string email, string code);
 
