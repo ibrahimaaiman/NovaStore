@@ -126,6 +126,7 @@ public class AdminController : Controller
         else
         {
             product.Badge = existing?.Badge ?? "";
+            product.Rating = existing?.Rating ?? product.Rating;
         }
 
         _store.Upsert(product);
