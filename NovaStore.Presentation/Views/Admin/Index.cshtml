@@ -328,6 +328,7 @@
                                           class="delivery-confirm-form">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@o.Id" />
+<input type="hidden" name="returnUrl" value="@($"{Context.Request.Path}#order-{o.Id}")" />
 
                                         <button type="submit"
                                                 class="btn btn-dark confirm-delivery-btn">
@@ -343,6 +344,7 @@
                                     <form asp-action="Status" method="post" class="admin-status-form">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@o.Id" />
+<input type="hidden" name="returnUrl" value="@($"{Context.Request.Path}#order-{o.Id}")" />
 
                                         <select name="status"
                                                 class="status-select status-new"
@@ -358,6 +360,7 @@
                                     <form asp-action="Status" method="post" class="admin-status-form">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@o.Id" />
+<input type="hidden" name="returnUrl" value="@($"{Context.Request.Path}#order-{o.Id}")" />
 
                                         <select name="status"
                                                 class="status-select status-processing"
