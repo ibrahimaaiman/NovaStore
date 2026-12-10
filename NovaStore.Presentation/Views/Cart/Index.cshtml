@@ -8,7 +8,10 @@
 <section class="page-banner">
     <div class="container">
         <div class="eyebrow" data-i18n="yourSelection">YOUR SELECTION</div>
-        <h1 data-i18n="shoppingBagHeading">Your shopping <em>bag.</em></h1>
+        <h1>
+            <span data-i18n="shoppingBagFirst">Your shopping</span>
+            <em data-i18n="shoppingBagSecond">bag.</em>
+        </h1>
         <p data-i18n="shoppingBagDescription">Good choices look good on you.</p>
     </div>
 </section>
@@ -76,46 +79,46 @@
                                 <span data-i18n="currencyLabel">EGP</span>
                             </b>
 
-                            
-                                     <form asp-action="Update"
-      method="post"
-      class="qty-form"
-      novalidate
-      data-quantity-form>
+                            <form asp-action="Update"
+                                  method="post"
+                                  class="qty-form"
+                                  novalidate
+                                  data-quantity-form>
 
-    <input type="hidden"
-           name="id"
-           value="@item.Product.Id" />
+                                <input type="hidden"
+                                       name="id"
+                                       value="@item.Product.Id" />
 
-    <button type="button"
-            class="qty-btn"
-            data-quantity-decrease
-            aria-label="Decrease quantity">
-        −
-    </button>
+                                <button type="button"
+                                        class="qty-btn"
+                                        data-quantity-decrease
+                                        aria-label="Decrease quantity">
+                                    −
+                                </button>
 
-    <label class="visually-hidden"
-           for="quantity-@item.Product.Id">
-        Quantity for @item.Product.Name
-    </label>
+                                <label class="visually-hidden"
+                                       for="quantity-@item.Product.Id">
+                                    Quantity for @item.Product.Name
+                                </label>
 
-    <input id="quantity-@item.Product.Id"
-           type="text"
-           data-minimum="1"
-           data-maximum="@item.Product.Stock"
-           name="quantity"
-           value="@item.Quantity"
-           inputmode="numeric"
-           aria-describedby="quantity-status-@item.Product.Id" />
+                                <input id="quantity-@item.Product.Id"
+                                       type="text"
+                                       data-minimum="1"
+                                       data-maximum="@item.Product.Stock"
+                                       name="quantity"
+                                       value="@item.Quantity"
+                                       inputmode="numeric"
+                                       aria-describedby="quantity-status-@item.Product.Id" />
 
-    <button type="button"
-            class="qty-btn"
-            data-quantity-increase
-            aria-label="Increase quantity">
-        +
-    </button>
+                                <button type="button"
+                                        class="qty-btn"
+                                        data-quantity-increase
+                                        aria-label="Increase quantity">
+                                    +
+                                </button>
 
-</form>
+                            </form>
+
                             <span class="cart-update-status"
                                   id="quantity-status-@item.Product.Id"
                                   data-quantity-status
