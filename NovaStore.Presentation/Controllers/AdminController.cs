@@ -206,7 +206,7 @@ public class AdminController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public IActionResult Status(string id, string status)
+    public IActionResult Status(string id, string status, string? returnUrl = null)
     {
         var order = _store.Orders()
             .FirstOrDefault(o => o.Id == id);
@@ -229,10 +229,14 @@ public class AdminController : Controller
         if (!isValidTransition)
         {
             TempData["Toast"] = "invalidOrderStatusChange";
-            return RedirectToAction(nameof(Index));
+        }
+        else
+        {
+            SetOrderStatus(id, requestedStatus!);
         }
 
-        SetOrderStatus(id, requestedStatus!);
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return LocalRedirect(returnUrl);
 
         return RedirectToAction(nameof(Index));
     }
