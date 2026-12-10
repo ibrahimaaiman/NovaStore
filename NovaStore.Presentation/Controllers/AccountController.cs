@@ -15,6 +15,7 @@ public class AccountController : Controller
     private const string PendingLoginReturnUrl = "PendingLoginReturnUrl";
     private const string PasswordResetUser = "PasswordResetUserId";
     private const string PasswordResetToken = "PasswordResetToken";
+
     private readonly IUserService _users;
     private readonly IStoreService _store;
 
@@ -350,12 +351,55 @@ public class AccountController : Controller
         var email = user.Email ?? string.Empty;
         var orders = _store.Orders()
             .Where(order => order.CustomerId == user.Id ||
-                (string.IsNullOrEmpty(order.CustomerId) && string.Equals(
-                    order.Customer.Email,
-                    email,
-                    StringComparison.OrdinalIgnoreCase)))
+                (string.IsNullOrEmpty(order.CustomerId) &&
+                 string.Equals(order.Customer?.Email, email, StringComparison.OrdinalIgnoreCase)))
             .ToList();
+
         return View(orders);
+    }
+
+    // Allows a customer to cancel only their own New or Processing order.
+    [Authorize(Roles = "User"), HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelOrder(int orderId)
+    {
+        var user = await CurrentUser();
+        if (user is null)
+            return Challenge();
+
+        var email = user.Email ?? string.Empty;
+
+        var order = _store.Orders().FirstOrDefault(order => order.Id == orderId);
+
+        // Do not reveal whether an order exists if it does not belong to this customer.
+        var belongsToUser = order is not null &&
+            (order.CustomerId == user.Id ||
+             (string.IsNullOrEmpty(order.CustomerId) &&
+              string.Equals(order.Customer?.Email, email, StringComparison.OrdinalIgnoreCase)));
+
+        if (!belongsToUser || order is null)
+        {
+            TempData["Toast"] = "The order could not be found.";
+            TempData["ToastAr"] = "لم يتم العثور على الطلب.";
+            return RedirectToAction(nameof(MyOrders));
+        }
+
+        var canBeCancelled =
+            string.Equals(order.Status, "New", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(order.Status, "Processing", StringComparison.OrdinalIgnoreCase);
+
+        if (!canBeCancelled)
+        {
+            TempData["Toast"] = "This order can no longer be cancelled.";
+            TempData["ToastAr"] = "لا يمكن إلغاء هذا الطلب في حالته الحالية.";
+            return RedirectToAction(nameof(MyOrders));
+        }
+
+        _store.UpdateStatus(orderId, "Cancelled");
+
+        TempData["Toast"] = "Your order has been cancelled successfully.";
+        TempData["ToastAr"] = "تم إلغاء طلبك بنجاح.";
+
+        return RedirectToAction(nameof(MyOrders));
     }
 
     [Authorize, HttpPost, ValidateAntiForgeryToken]
@@ -395,6 +439,7 @@ public class AccountController : Controller
                     : error.Code.Contains("Password", StringComparison.OrdinalIgnoreCase)
                         ? nameof(RegisterInput.Password)
                         : fallbackKey;
+
             ModelState.AddModelError(key, error.Description);
         }
     }
