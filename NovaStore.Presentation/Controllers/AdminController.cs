@@ -187,58 +187,90 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Categories));
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
-    public IActionResult Status(string id, string status)
+   [HttpPost, ValidateAntiForgeryToken]
+public IActionResult Status(string id, string status)
+{
+    var order = _store.Orders()
+        .FirstOrDefault(o => o.Id == id);
+
+    if (order is null)
+        return NotFound();
+
+    var currentStatus = order.Status?.Trim();
+    var requestedStatus = status?.Trim();
+
+    var isValidTransition =
+        (string.Equals(currentStatus, "New", StringComparison.OrdinalIgnoreCase) &&
+            (string.Equals(requestedStatus, "Processing", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(requestedStatus, "Cancelled", StringComparison.OrdinalIgnoreCase)))
+        ||
+        (string.Equals(currentStatus, "Processing", StringComparison.OrdinalIgnoreCase) &&
+            (string.Equals(requestedStatus, "Shipped", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(requestedStatus, "Cancelled", StringComparison.OrdinalIgnoreCase)));
+
+    if (!isValidTransition)
     {
-        if (new[] { "New", "Processing", "Shipped", "Cancelled" }.Contains(status))
-        {
-            SetOrderStatus(id, status);
-        }
+        TempData["Toast"] = "Invalid order status change.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    SetOrderStatus(id, requestedStatus!);
+
+    return RedirectToAction(nameof(Index));
+}
+    
+[HttpPost, ValidateAntiForgeryToken]
+public async Task<IActionResult> MarkDelivered(string id)
+{
+    var order = _store.Orders()
+        .FirstOrDefault(existingOrder => existingOrder.Id == id);
+
+    if (order is null)
+        return NotFound();
+
+    if (!string.Equals(order.Status, "Shipped", StringComparison.OrdinalIgnoreCase))
+    {
+        TempData["Toast"] = "Only shipped orders can be marked as delivered.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    SetOrderStatus(id, "Delivered");
+
+    var customerEmail = order.Customer?.Email;
+
+    if (string.IsNullOrWhiteSpace(customerEmail))
+    {
+        _logger.LogWarning(
+            "Order {OrderId} was delivered but has no customer email address",
+            id);
+
+        TempData["Toast"] =
+            $"Order {id} was marked as delivered, but it has no customer email address.";
 
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> MarkDelivered(string id)
+    try
     {
-        var order = _store.Orders().FirstOrDefault(existingOrder => existingOrder.Id == id);
-        if (order is null)
-            return NotFound();
+        await _orderEmailService.SendDeliveryConfirmationAsync(order, customerEmail);
 
-        if (string.Equals(order.Status, "Delivered", StringComparison.OrdinalIgnoreCase))
-        {
-            TempData["Toast"] = $"Order {id} is already marked as delivered.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        if (string.Equals(order.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
-        {
-            TempData["Toast"] = "A cancelled order cannot be marked as delivered.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        SetOrderStatus(id, "Delivered");
-
-        if (string.IsNullOrWhiteSpace(order.Customer.Email))
-        {
-            _logger.LogWarning("Order {OrderId} was delivered but has no customer email address", id);
-            TempData["Toast"] = $"Order {id} was marked as delivered, but it has no customer email address.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        try
-        {
-            await _orderEmailService.SendDeliveryConfirmationAsync(order, order.Customer.Email);
-            TempData["Toast"] = $"Order {id} marked as delivered. Confirmation email sent.";
-        }
-        catch (Exception exception)
-        {
-            _logger.LogError(exception, "Could not send delivery confirmation for order {OrderId}", id);
-            TempData["Toast"] = $"Order {id} was marked as delivered, but the email could not be sent.";
-        }
-
-        return RedirectToAction(nameof(Index));
+        TempData["Toast"] =
+            $"Order {id} marked as delivered. Confirmation email sent.";
     }
+    catch (Exception exception)
+    {
+        _logger.LogError(
+            exception,
+            "Could not send delivery confirmation for order {OrderId}",
+            id);
+
+        TempData["Toast"] =
+            $"Order {id} was marked as delivered, but the email could not be sent.";
+    }
+
+    return RedirectToAction(nameof(Index));
+}
+
 
     private void SetOrderStatus(string id, string status)
     {
