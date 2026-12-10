@@ -5,7 +5,8 @@
     var orders = ViewBag.Orders as List<Order> ?? new List<Order>();
     var categories = ViewBag.Categories as List<Category> ?? new List<Category>();
     var outOfStockCount = Model.Count(p => p.Stock <= 0);
-    var newOrdersCount = orders.Count(o => o.Status == "New");
+    var newOrdersCount = orders.Count(o =>
+        string.Equals(o.Status, "New", StringComparison.OrdinalIgnoreCase));
 }
 
 <div class="container admin-page">
@@ -65,7 +66,8 @@
         <div class="stat-card stat-card-accent">
             <span data-i18n="revenue">REVENUE</span>
             <b>
-                @orders.Where(x => x.Status != "Cancelled").Sum(x => x.Total).ToString("N2")
+                @orders.Where(x => !string.Equals(x.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+                    .Sum(x => x.Total).ToString("N2")
                 <span data-i18n="currencyLabel">EGP</span>
             </b>
             <small data-i18n="completedRevenueNote">Excluding cancelled orders</small>
@@ -228,6 +230,7 @@
                             <td class="order-id-cell">
                                 <strong class="order-code">#@o.Id</strong>
                                 <small class="order-date">@o.CreatedAt.ToLocalTime().ToString("dd MMM yyyy · hh:mm tt")</small>
+
                                 @if (!string.IsNullOrWhiteSpace(o.Customer?.PaymentMethod))
                                 {
                                     <span class="payment-pill" data-payment-method="@o.Customer.PaymentMethod">
@@ -240,12 +243,15 @@
                                 <strong>@o.Customer?.FullName</strong>
                                 <small>
                                     @o.Customer?.Phone
+
                                     @if (!string.IsNullOrWhiteSpace(o.Customer?.Email))
                                     {
                                         <span> · @o.Customer.Email</span>
                                     }
+
                                     <br />
                                     @o.Customer?.Address, @o.Customer?.City
+
                                     @if (!string.IsNullOrWhiteSpace(o.Customer?.Governorate))
                                     {
                                         <span> (@o.Customer.Governorate)</span>
@@ -264,6 +270,7 @@
                                                 {
                                                     <img src="@line.Image" alt="@line.Name" />
                                                 }
+
                                                 <div class="admin-order-item-info">
                                                     <span class="item-name">@line.Name</span>
                                                     <small>
@@ -295,37 +302,78 @@
                             <td>
                                 @if (string.Equals(o.Status, "Delivered", StringComparison.OrdinalIgnoreCase))
                                 {
-                                    <span class="status-select status-delivered" data-order-status="@o.Status">@o.Status</span>
+                                    <span class="status-select status-delivered"
+                                          data-order-status="@o.Status"
+                                          data-i18n="orderStatusDelivered">
+                                        Delivered
+                                    </span>
                                 }
-                                else
+                                else if (string.Equals(o.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="status-select status-cancelled"
+                                          data-order-status="@o.Status"
+                                          data-i18n="orderStatusCancelled">
+                                        Cancelled
+                                    </span>
+                                }
+                                else if (string.Equals(o.Status, "Shipped", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="status-select status-shipped"
+                                          data-order-status="@o.Status"
+                                          data-i18n="orderStatusShipped">
+                                        Shipped
+                                    </span>
+
+                                    <form asp-action="MarkDelivered"
+                                          method="post"
+                                          class="delivery-confirm-form">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@o.Id" />
+
+                                        <button type="submit"
+                                                class="btn btn-dark confirm-delivery-btn">
+                                            <span aria-hidden="true">✓</span>
+                                            <span data-i18n="confirmDelivery">
+                                                Confirm delivery &amp; email customer
+                                            </span>
+                                        </button>
+                                    </form>
+                                }
+                                else if (string.Equals(o.Status, "New", StringComparison.OrdinalIgnoreCase))
                                 {
                                     <form asp-action="Status" method="post" class="admin-status-form">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@o.Id" />
 
                                         <select name="status"
-                                                class="status-select status-@o.Status.ToLowerInvariant()"
+                                                class="status-select status-new"
                                                 onchange="this.form.submit()">
-                                            @foreach (var status in new[] { "New", "Processing", "Shipped", "Cancelled" })
-                                            {
-                                                <option value="@status" selected="@(status == o.Status)" data-order-status-option="@status">
-                                                    @status
-                                                </option>
-                                            }
+                                            <option value="New" selected data-i18n="orderStatusNew">New</option>
+                                            <option value="Processing" data-i18n="orderStatusProcessing">Processing</option>
+                                            <option value="Cancelled" data-i18n="orderStatusCancelled">Cancelled</option>
                                         </select>
                                     </form>
+                                }
+                                else if (string.Equals(o.Status, "Processing", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <form asp-action="Status" method="post" class="admin-status-form">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@o.Id" />
 
-                                    @if (!string.Equals(o.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
-                                    {
-                                        <form asp-action="MarkDelivered" method="post" class="delivery-confirm-form">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="id" value="@o.Id" />
-                                            <button type="submit" class="btn btn-dark confirm-delivery-btn">
-                                                <span aria-hidden="true">✓</span>
-                                                <span data-i18n="confirmDelivery">Confirm delivery &amp; email customer</span>
-                                            </button>
-                                        </form>
-                                    }
+                                        <select name="status"
+                                                class="status-select status-processing"
+                                                onchange="this.form.submit()">
+                                            <option value="Processing" selected data-i18n="orderStatusProcessing">Processing</option>
+                                            <option value="Shipped" data-i18n="orderStatusShipped">Shipped</option>
+                                            <option value="Cancelled" data-i18n="orderStatusCancelled">Cancelled</option>
+                                        </select>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="status-select" data-order-status="@o.Status">
+                                        @o.Status
+                                    </span>
                                 }
                             </td>
                         </tr>
@@ -358,12 +406,14 @@
                 {
                     var isBestSeller = string.Equals(item.Badge?.Trim(), "BEST SELLER", StringComparison.OrdinalIgnoreCase);
                     var isNew = string.Equals(item.Badge?.Trim(), "NEW", StringComparison.OrdinalIgnoreCase);
+
                     <tr>
                         <td>
                             <div class="admin-product-cell">
                                 <img src="@item.Image" alt="@item.Name" />
                                 <div>
                                     <strong>@item.Name</strong>
+
                                     @if (item.Stock <= 0)
                                     {
                                         <span class="mini-badge badge-danger" data-i18n="outOfStock">Out of stock</span>
@@ -428,10 +478,12 @@
 
         if (input.files && input.files[0]) {
             const reader = new FileReader();
+
             reader.onload = (e) => {
                 preview.src = e.target.result;
                 preview.hidden = false;
             };
+
             reader.readAsDataURL(input.files[0]);
         }
     }
