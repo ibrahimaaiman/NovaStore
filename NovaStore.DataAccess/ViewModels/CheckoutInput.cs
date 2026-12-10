@@ -8,6 +8,15 @@ namespace NovaStore.DataAccess.ViewModels;
 
 public class CheckoutInput : IValidatableObject
 {
+    private static readonly HashSet<string> AllowedWalletProviders =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Vodafone Cash",
+            "Orange Cash",
+            "Etisalat Cash",
+            "WE Pay"
+        };
+
     [Required(ErrorMessage = "Please enter your full name.")]
     [StringLength(80, MinimumLength = 2,
         ErrorMessage = "Name must be between 2 and 80 characters.")]
@@ -34,9 +43,10 @@ public class CheckoutInput : IValidatableObject
     [StringLength(1000)]
     public string? Notes { get; set; }
 
-    [Required]
+    [Required(ErrorMessage = "Please select a valid payment method.")]
     public string PaymentMethod { get; set; } = "Cash";
 
+    [StringLength(80)]
     [System.Text.Json.Serialization.JsonIgnore]
     public string? CardholderName { get; set; }
 
@@ -52,6 +62,7 @@ public class CheckoutInput : IValidatableObject
     [System.Text.Json.Serialization.JsonIgnore]
     public string? CVV { get; set; }
 
+    [StringLength(30)]
     public string? WalletProvider { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore]
@@ -63,10 +74,11 @@ public class CheckoutInput : IValidatableObject
         if (PaymentMethod == "Card")
         {
             if (string.IsNullOrWhiteSpace(CardholderName) ||
-                CardholderName.Trim().Length < 2)
+                CardholderName.Trim().Length < 2 ||
+                CardholderName.Trim().Length > 80)
             {
                 yield return new ValidationResult(
-                    "Enter the cardholder name.",
+                    "Enter a valid cardholder name.",
                     new[] { nameof(CardholderName) });
             }
 
@@ -75,30 +87,31 @@ public class CheckoutInput : IValidatableObject
                 .Where(char.IsDigit)
                 .ToArray());
 
-            if (number.Length != 16)
+            if (number.Length != 16 ||
+                !Regex.IsMatch(CardNumber ?? "", @"^[\d ]+$"))
             {
                 yield return new ValidationResult(
                     "Card number must contain exactly 16 digits.",
                     new[] { nameof(CardNumber) });
             }
 
-            if (!int.TryParse(ExpiryMonth, out var month) ||
-                month < 1 || month > 12)
+            if (!Regex.IsMatch(ExpiryMonth ?? "", @"^(0?[1-9]|1[0-2])$"))
             {
                 yield return new ValidationResult(
                     "Enter a valid expiry month.",
                     new[] { nameof(ExpiryMonth) });
             }
 
-            if (!int.TryParse(ExpiryYear, out var year) ||
+            if (!Regex.IsMatch(ExpiryYear ?? "", @"^\d{2}$") ||
+                !int.TryParse(ExpiryYear, out var year) ||
                 year < DateTime.UtcNow.Year % 100)
             {
                 yield return new ValidationResult(
-                    "Enter a valid expiry year.",
+                    "Enter a valid expiry year using two digits.",
                     new[] { nameof(ExpiryYear) });
             }
-            else if (year == DateTime.UtcNow.Year % 100 &&
-                     int.TryParse(ExpiryMonth, out month) &&
+            else if (int.TryParse(ExpiryMonth, out var month) &&
+                     year == DateTime.UtcNow.Year % 100 &&
                      month < DateTime.UtcNow.Month)
             {
                 yield return new ValidationResult(
@@ -115,13 +128,8 @@ public class CheckoutInput : IValidatableObject
         }
         else if (PaymentMethod == "Wallet")
         {
-            if (!new[]
-                {
-                    "Vodafone Cash",
-                    "Orange Cash",
-                    "Etisalat Cash",
-                    "WE Pay"
-                }.Contains(WalletProvider))
+            if (string.IsNullOrWhiteSpace(WalletProvider) ||
+                !AllowedWalletProviders.Contains(WalletProvider.Trim()))
             {
                 yield return new ValidationResult(
                     "Please choose a wallet provider.",
@@ -129,7 +137,8 @@ public class CheckoutInput : IValidatableObject
             }
 
             if (!Regex.IsMatch(
-                WalletPhone ?? "", @"^01[0125]\d{8}$"))
+                WalletPhone ?? "",
+                @"^01[0125]\d{8}$"))
             {
                 yield return new ValidationResult(
                     "Enter a valid Egyptian wallet phone number.",
