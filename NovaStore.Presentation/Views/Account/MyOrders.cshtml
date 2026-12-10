@@ -45,13 +45,16 @@
                         </div>
 
                         <span class="order-status"
-                              data-order-status="@order.Status">
+                              data-order-status="@order.Status"
+                              data-i18n="orderStatus@(order.Status)">
                             @order.Status
                         </span>
                     </div>
 
                     <div class="order-card-meta">
-                        <span>@order.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</span>
+                        <span>
+                            @order.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")
+                        </span>
 
                         <span>
                             @order.Items.Sum(x => x.Quantity)
@@ -62,6 +65,42 @@
                             @order.Total.ToString("N2")
                             <span data-i18n="currencyLabel">EGP</span>
                         </strong>
+                    </div>
+
+                    <div class="order-delivery-info">
+                        <div class="order-delivery-row">
+                            <span data-i18n="expectedShipDate">
+                                Expected shipping date
+                            </span>
+
+                            <strong>
+                                @if (order.ExpectedShipDate.HasValue)
+                                {
+                                    @order.ExpectedShipDate.Value.ToString("dd MMM yyyy")
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </strong>
+                        </div>
+
+                        <div class="order-delivery-row">
+                            <span data-i18n="expectedDeliveryDate">
+                                Expected delivery date
+                            </span>
+
+                            <strong>
+                                @if (order.ExpectedDeliveryDate.HasValue)
+                                {
+                                    @order.ExpectedDeliveryDate.Value.ToString("dd MMM yyyy")
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </strong>
+                        </div>
                     </div>
 
                     <div class="order-products">
@@ -90,7 +129,7 @@
         </div>
     }
 
-   <a class="text-link" asp-controller="Shop" asp-action="Index">
-    ← <span data-i18n="backToShop">Back to shop</span>
+    <a class="text-link" asp-controller="Shop" asp-action="Index">
+        ← <span data-i18n="backToShop">Back to shop</span>
     </a>
 </section>
