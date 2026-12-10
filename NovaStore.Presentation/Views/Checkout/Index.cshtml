@@ -129,20 +129,18 @@
             </div>
 
             <div class="field">
-
-<div class="field">
-    <label asp-for="Governorate" data-i18n="governorate">Governorate</label>
+                <label asp-for="Governorate" data-i18n="governorate">Governorate</label>
 
     <select asp-for="Governorate" id="Governorate">
         <option value="" data-i18n="selectGovernorate">Select your governorate</option>
 
-        <optgroup label="50 EGP - Cairo Region" data-i18n="shippingCairoRegion">
+        <optgroup label="50 EGP - Cairo Region" data-i18n-label="shippingCairoRegion">
             <option value="Cairo" data-i18n="governorateCairo">Cairo</option>
             <option value="Giza" data-i18n="governorateGiza">Giza</option>
             <option value="Qalyubia" data-i18n="governorateQalyubia">Qalyubia</option>
         </optgroup>
 
-        <optgroup label="70 EGP - Upper Egypt" data-i18n="shippingUpperEgypt">
+        <optgroup label="70 EGP - Upper Egypt" data-i18n-label="shippingUpperEgypt">
             <option value="Alexandria" data-i18n="governorateAlexandria">Alexandria</option>
             <option value="Beheira" data-i18n="governorateBeheira">Beheira</option>
             <option value="Kafr El Sheikh" data-i18n="governorateKafrElSheikh">Kafr El Sheikh</option>
@@ -160,7 +158,7 @@
             <option value="Red Sea" data-i18n="governorateRedSea">Red Sea</option>
         </optgroup>
 
-        <optgroup label="80 EGP - Other Governorates" data-i18n="shippingOtherGovernorates">
+        <optgroup label="80 EGP - Other Governorates" data-i18n-label="shippingOtherGovernorates">
             <option value="Fayoum" data-i18n="governorateFayoum">Fayoum</option>
             <option value="Beni Suef" data-i18n="governorateBeniSuef">Beni Suef</option>
             <option value="Minya" data-i18n="governorateMinya">Minya</option>
@@ -594,4 +592,3 @@
         input.addEventListener("change", () => clearError(input));
     });
 </script>
-```[cite: 22]
