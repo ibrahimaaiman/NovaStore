@@ -297,6 +297,7 @@ shippingCalculatedMessage: "Shipping cost will be calculated based on your gover
         noOrdersDescription: "When you place an order, it will show up here.",
         exploreShop: "Explore the shop",
         backToProfile: "Back to profile",
+        cancelOrder: "Cancel order",
 
         // Login
         goodToSeeYouAgain: "GOOD TO SEE YOU AGAIN",
@@ -701,6 +702,7 @@ shippingCalculatedMessage: "سيتم حساب تكلفة الشحن حسب ال�
         noOrdersDescription: "عندما تقوم بإنشاء طلب، سيظهر هنا.",
         exploreShop: "استكشف المتجر",
         backToProfile: "العودة إلى الملف الشخصي",
+        cancelOrder: "إلغاء الطلب",
 
         // Login
         goodToSeeYouAgain: "سعداء برؤيتك مجددًا",
