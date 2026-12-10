@@ -66,8 +66,7 @@
         <div class="stat-card stat-card-accent">
             <span data-i18n="revenue">REVENUE</span>
             <b>
-                @orders.Where(x => !string.Equals(x.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
-                    .Sum(x => x.Total).ToString("N2")
+                @(orders.Where(x => !string.Equals(x.Status, "Cancelled", StringComparison.OrdinalIgnoreCase)).Sum(x => x.Total).ToString("N2"))
                 <span data-i18n="currencyLabel">EGP</span>
             </b>
             <small data-i18n="completedRevenueNote">Excluding cancelled orders</small>
