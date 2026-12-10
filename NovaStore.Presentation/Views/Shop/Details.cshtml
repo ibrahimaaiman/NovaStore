@@ -179,15 +179,16 @@
             <form asp-controller="Shop"
                   asp-action="@(isFavorite ? "RemoveFavorite" : "AddFavorite")"
                   method="post"
-                  class="detail-favorite-form">
+                  class="detail-favorite-form"
+id="favorite-section">
 
                 @Html.AntiForgeryToken()
 
                 <input type="hidden" name="id" value="@product.Id" />
 
-                <input type="hidden"
-                       name="returnUrl"
-                       value="@Context.Request.Path" />
+               <input type="hidden"
+       name="returnUrl"
+       value="@($"{Context.Request.Path}#favorite-section")" />
 
                 <button type="submit"
                         class="favorite-btn @(isFavorite ? "is-favorite" : "")"
