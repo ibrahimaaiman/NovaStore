@@ -6,6 +6,26 @@
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var action = ViewContext.RouteData.Values["action"]?.ToString();
     var activeCategory = Context.Request.Query["category"].ToString();
+var categoryTranslationKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+{
+    ["Accessories"] = "categoryAccessories",
+    ["Audio"] = "categoryAudio",
+    ["Beauty and personal care"] = "categoryBeauty",
+    ["Books"] = "categoryBooks",
+    ["Electronics"] = "categoryElectronics",
+    ["Fashion"] = "categoryFashion",
+    ["Fashion and clothing"] = "categoryFashionClothing",
+    ["Gaming accessories"] = "categoryGaming",
+    ["Headphones and audio"] = "categoryHeadphones",
+    ["Home & Furniture"] = "categoryHomeFurniture",
+    ["Home Appliances"] = "categoryHomeAppliances",
+    ["Kitchen products"] = "categoryKitchen",
+    ["Laptops and computers"] = "categoryLaptops",
+    ["Shoes"] = "categoryShoes",
+    ["Smartphones"] = "categorySmartphones",
+    ["Smartwatches"] = "categorySmartwatches",
+    ["Sports and fitness"] = "categorySports"
+};
 
     if (!isAdmin &&
         string.Equals(controller, "Shop", StringComparison.OrdinalIgnoreCase) &&
@@ -131,20 +151,24 @@
                        asp-action="Index">Shop all</a>
 
                     @foreach (var category in categories)
-                    {
-                        var categoryLabel = category.Equals("Home", StringComparison.OrdinalIgnoreCase)
-                            ? "Furniture"
-                            : category;
+{
+    var categoryLabel = category.Equals("Home", StringComparison.OrdinalIgnoreCase)
+        ? "Furniture"
+        : category;
 
-                        var isActive = string.Equals(activeCategory, category, StringComparison.OrdinalIgnoreCase);
+    var isActive = string.Equals(activeCategory, category, StringComparison.OrdinalIgnoreCase);
 
-                        <a class="@(isActive ? "active" : "")"
-                           aria-current="@(isActive ? "page" : null)"
-                           asp-controller="Shop"
-                           asp-action="Index"
-                           asp-route-category="@category">@categoryLabel</a>
-                    }
+    var translationKey = categoryTranslationKeys.TryGetValue(category, out var key)
+        ? key
+        : "";
 
+    <a class="@(isActive ? "active" : "")"
+       aria-current="@(isActive ? "page" : null)"
+       data-i18n="@translationKey"
+       asp-controller="Shop"
+       asp-action="Index"
+       asp-route-category="@category">@categoryLabel</a>
+}
                 </nav>
 
                 <div class="navright">
@@ -287,21 +311,25 @@
                    asp-action="Favorites"
                    data-i18n="favorites">♥ Favorites</a>
 
-                @foreach (var category in categories)
-                {
-                    var categoryLabel = category.Equals("Home", StringComparison.OrdinalIgnoreCase)
-                        ? "Furniture"
-                        : category;
+               @foreach (var category in categories)
+{
+    var categoryLabel = category.Equals("Home", StringComparison.OrdinalIgnoreCase)
+        ? "Furniture"
+        : category;
 
-                    var isActive = string.Equals(activeCategory, category, StringComparison.OrdinalIgnoreCase);
+    var isActive = string.Equals(activeCategory, category, StringComparison.OrdinalIgnoreCase);
 
-                    <a class="@(isActive ? "active" : "")"
-                       aria-current="@(isActive ? "page" : null)"
-                       asp-controller="Shop"
-                       asp-action="Index"
-                       asp-route-category="@category">@categoryLabel</a>
-                }
+    var translationKey = categoryTranslationKeys.TryGetValue(category, out var key)
+        ? key
+        : "";
 
+    <a class="@(isActive ? "active" : "")"
+       aria-current="@(isActive ? "page" : null)"
+       data-i18n="@translationKey"
+       asp-controller="Shop"
+       asp-action="Index"
+       asp-route-category="@category">@categoryLabel</a>
+}
             </nav>
         }
     </header>
