@@ -13,4 +13,7 @@ public class Order
     public decimal Shipping { get; set; }
     public decimal Total => Subtotal + Shipping;
     public string Status { get; set; } = "New";
+
+    public DateTime? ExpectedShipDate { get; set; }
+    public DateTime? ExpectedDeliveryDate { get; set; }
 }
