@@ -242,7 +242,7 @@ public class AdminController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> MarkDelivered(string id)
+  public async Task<IActionResult> MarkDelivered(string id, string? returnUrl = null)
     {
         var order = _store.Orders()
             .FirstOrDefault(existingOrder => existingOrder.Id == id);
@@ -253,7 +253,10 @@ public class AdminController : Controller
         if (!string.Equals(order.Status, "Shipped", StringComparison.OrdinalIgnoreCase))
         {
             TempData["Toast"] = "onlyShippedCanBeDelivered";
-            return RedirectToAction(nameof(Index));
+            if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+    return LocalRedirect(returnUrl);
+
+return RedirectToAction(nameof(Index));
         }
 
         SetOrderStatus(id, "Delivered");
@@ -268,7 +271,10 @@ public class AdminController : Controller
 
             TempData["Toast"] = "deliveredNoCustomerEmail";
 
-            return RedirectToAction(nameof(Index));
+            if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+    return LocalRedirect(returnUrl);
+
+return RedirectToAction(nameof(Index));
         }
 
         try
@@ -287,7 +293,10 @@ public class AdminController : Controller
             TempData["Toast"] = "deliveredEmailFailed";
         }
 
-        return RedirectToAction(nameof(Index));
+     if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+    return LocalRedirect(returnUrl);
+
+return RedirectToAction(nameof(Index));
     }
 
     private void SetOrderStatus(string id, string status)
