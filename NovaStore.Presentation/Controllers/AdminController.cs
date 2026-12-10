@@ -47,7 +47,9 @@ public class AdminController : Controller
         ViewBag.Orders = _store.Orders()
             .OrderByDescending(o => o.CreatedAt)
             .ToList();
+
         ViewBag.Categories = _store.Categories();
+
         return View(_store.Products());
     }
 
@@ -72,13 +74,18 @@ public class AdminController : Controller
         if (imageFile is not null && imageFile.Length > 0)
         {
             var ext = Path.GetExtension(imageFile.FileName).ToLowerInvariant();
+
             if (!AllowedImageExtensions.Contains(ext))
             {
-                ModelState.AddModelError("imageFile", "Please upload a valid image (.jpg, .jpeg, .png, .webp, or .gif).");
+                ModelState.AddModelError(
+                    "imageFile",
+                    "Please upload a valid image (.jpg, .jpeg, .png, .webp, or .gif).");
             }
             else if (imageFile.Length > MaxImageBytes)
             {
-                ModelState.AddModelError("imageFile", "Image size must not exceed 5 MB.");
+                ModelState.AddModelError(
+                    "imageFile",
+                    "Image size must not exceed 5 MB.");
             }
         }
 
@@ -87,7 +94,9 @@ public class AdminController : Controller
                 category.Name.Equals(product.Category, StringComparison.OrdinalIgnoreCase)))
         {
             if (ModelState.IsValid)
-                ModelState.AddModelError(nameof(product.Category), "Choose an existing category.");
+                ModelState.AddModelError(
+                    nameof(product.Category),
+                    "Choose an existing category.");
 
             if (!isNewProduct && existing is not null)
                 product.Image = existing.Image;
@@ -100,6 +109,7 @@ public class AdminController : Controller
         {
             var ext = Path.GetExtension(imageFile.FileName).ToLowerInvariant();
             var uploadsFolder = Path.Combine(_env.WebRootPath, "images", "products");
+
             Directory.CreateDirectory(uploadsFolder);
 
             var fileName = $"{Guid.NewGuid():N}{ext}";
@@ -130,9 +140,10 @@ public class AdminController : Controller
         }
 
         _store.Upsert(product);
+
         TempData["Toast"] = isNewProduct
-            ? "Product added successfully with NEW badge."
-            : "Product updated successfully.";
+            ? "productAddedNewBadge"
+            : "productUpdated";
 
         return RedirectToAction(nameof(Index));
     }
@@ -141,7 +152,8 @@ public class AdminController : Controller
     public IActionResult Delete(int id)
     {
         _store.Delete(id);
-        TempData["Toast"] = "Product deleted.";
+        TempData["Toast"] = "productDeleted";
+
         return RedirectToAction(nameof(Index));
     }
 
@@ -155,9 +167,14 @@ public class AdminController : Controller
     public IActionResult AddCategory(Category category, string? returnUrl = null)
     {
         if (!ModelState.IsValid || !_store.AddCategory(category))
-            TempData["CategoryError"] = "Enter a valid category name that is not already in use.";
+        {
+            TempData["CategoryError"] =
+                "Enter a valid category name that is not already in use.";
+        }
         else
-            TempData["Toast"] = "Category added successfully.";
+        {
+            TempData["Toast"] = "categoryAdded";
+        }
 
         if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
             return LocalRedirect(returnUrl);
@@ -169,9 +186,14 @@ public class AdminController : Controller
     public IActionResult EditCategory(Category category)
     {
         if (!ModelState.IsValid || !_store.UpdateCategory(category))
-            TempData["CategoryError"] = "Category could not be updated. Check its name and try again.";
+        {
+            TempData["CategoryError"] =
+                "Category could not be updated. Check its name and try again.";
+        }
         else
-            TempData["Toast"] = "Category updated.";
+        {
+            TempData["Toast"] = "categoryUpdated";
+        }
 
         return RedirectToAction(nameof(Categories));
     }
@@ -180,97 +202,98 @@ public class AdminController : Controller
     public IActionResult DeleteCategory(int id)
     {
         if (!_store.DeleteCategory(id))
-            TempData["CategoryError"] = "Move or delete this category's products before deleting the category.";
+        {
+            TempData["CategoryError"] =
+                "Move or delete this category's products before deleting the category.";
+        }
         else
-            TempData["Toast"] = "Category deleted.";
+        {
+            TempData["Toast"] = "categoryDeleted";
+        }
 
         return RedirectToAction(nameof(Categories));
     }
 
-   [HttpPost, ValidateAntiForgeryToken]
-public IActionResult Status(string id, string status)
-{
-    var order = _store.Orders()
-        .FirstOrDefault(o => o.Id == id);
-
-    if (order is null)
-        return NotFound();
-
-    var currentStatus = order.Status?.Trim();
-    var requestedStatus = status?.Trim();
-
-    var isValidTransition =
-        (string.Equals(currentStatus, "New", StringComparison.OrdinalIgnoreCase) &&
-            (string.Equals(requestedStatus, "Processing", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(requestedStatus, "Cancelled", StringComparison.OrdinalIgnoreCase)))
-        ||
-        (string.Equals(currentStatus, "Processing", StringComparison.OrdinalIgnoreCase) &&
-            (string.Equals(requestedStatus, "Shipped", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(requestedStatus, "Cancelled", StringComparison.OrdinalIgnoreCase)));
-
-    if (!isValidTransition)
+    [HttpPost, ValidateAntiForgeryToken]
+    public IActionResult Status(string id, string status)
     {
-      TempData["Toast"] = "invalidOrderStatusChange";
-        return RedirectToAction(nameof(Index));
-    }
+        var order = _store.Orders()
+            .FirstOrDefault(o => o.Id == id);
 
-    SetOrderStatus(id, requestedStatus!);
+        if (order is null)
+            return NotFound();
 
-    return RedirectToAction(nameof(Index));
-}
-    
-[HttpPost, ValidateAntiForgeryToken]
-public async Task<IActionResult> MarkDelivered(string id)
-{
-    var order = _store.Orders()
-        .FirstOrDefault(existingOrder => existingOrder.Id == id);
+        var currentStatus = order.Status?.Trim();
+        var requestedStatus = status?.Trim();
 
-    if (order is null)
-        return NotFound();
+        var isValidTransition =
+            (string.Equals(currentStatus, "New", StringComparison.OrdinalIgnoreCase) &&
+                (string.Equals(requestedStatus, "Processing", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(requestedStatus, "Cancelled", StringComparison.OrdinalIgnoreCase)))
+            ||
+            (string.Equals(currentStatus, "Processing", StringComparison.OrdinalIgnoreCase) &&
+                (string.Equals(requestedStatus, "Shipped", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(requestedStatus, "Cancelled", StringComparison.OrdinalIgnoreCase)));
 
-    if (!string.Equals(order.Status, "Shipped", StringComparison.OrdinalIgnoreCase))
-    {
-        TempData["Toast"] = "Only shipped orders can be marked as delivered.";
-        return RedirectToAction(nameof(Index));
-    }
+        if (!isValidTransition)
+        {
+            TempData["Toast"] = "invalidOrderStatusChange";
+            return RedirectToAction(nameof(Index));
+        }
 
-    SetOrderStatus(id, "Delivered");
-
-    var customerEmail = order.Customer?.Email;
-
-    if (string.IsNullOrWhiteSpace(customerEmail))
-    {
-        _logger.LogWarning(
-            "Order {OrderId} was delivered but has no customer email address",
-            id);
-
-        TempData["Toast"] =
-            $"Order {id} was marked as delivered, but it has no customer email address.";
+        SetOrderStatus(id, requestedStatus!);
 
         return RedirectToAction(nameof(Index));
     }
 
-    try
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkDelivered(string id)
     {
-        await _orderEmailService.SendDeliveryConfirmationAsync(order, customerEmail);
+        var order = _store.Orders()
+            .FirstOrDefault(existingOrder => existingOrder.Id == id);
 
-        TempData["Toast"] =
-            $"Order {id} marked as delivered. Confirmation email sent.";
+        if (order is null)
+            return NotFound();
+
+        if (!string.Equals(order.Status, "Shipped", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["Toast"] = "onlyShippedCanBeDelivered";
+            return RedirectToAction(nameof(Index));
+        }
+
+        SetOrderStatus(id, "Delivered");
+
+        var customerEmail = order.Customer?.Email;
+
+        if (string.IsNullOrWhiteSpace(customerEmail))
+        {
+            _logger.LogWarning(
+                "Order {OrderId} was delivered but has no customer email address",
+                id);
+
+            TempData["Toast"] = "deliveredNoCustomerEmail";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        try
+        {
+            await _orderEmailService.SendDeliveryConfirmationAsync(order, customerEmail);
+
+            TempData["Toast"] = "deliveredEmailSent";
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "Could not send delivery confirmation for order {OrderId}",
+                id);
+
+            TempData["Toast"] = "deliveredEmailFailed";
+        }
+
+        return RedirectToAction(nameof(Index));
     }
-    catch (Exception exception)
-    {
-        _logger.LogError(
-            exception,
-            "Could not send delivery confirmation for order {OrderId}",
-            id);
-
-        TempData["Toast"] =
-            $"Order {id} was marked as delivered, but the email could not be sent.";
-    }
-
-    return RedirectToAction(nameof(Index));
-}
-
 
     private void SetOrderStatus(string id, string status)
     {
@@ -278,14 +301,18 @@ public async Task<IActionResult> MarkDelivered(string id)
 
         var allOrders = _store.Orders();
         var targetOrder = allOrders.FirstOrDefault(order => order.Id == id);
+
         if (targetOrder is null)
             return;
 
         var allProducts = _store.Products();
+
         foreach (var orderItem in targetOrder.Items)
         {
             var product = allProducts.FirstOrDefault(existingProduct =>
-                existingProduct.Name.Equals(orderItem.Name, StringComparison.OrdinalIgnoreCase));
+                existingProduct.Name.Equals(
+                    orderItem.Name,
+                    StringComparison.OrdinalIgnoreCase));
 
             if (product is null)
                 continue;
@@ -307,13 +334,16 @@ public async Task<IActionResult> MarkDelivered(string id)
                 product.Badge = "BEST SELLER";
                 _store.Upsert(product);
             }
-            else if (string.Equals(product.Badge?.Trim(), "BEST SELLER", StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(
+                product.Badge?.Trim(),
+                "BEST SELLER",
+                StringComparison.OrdinalIgnoreCase))
             {
                 product.Badge = "";
                 _store.Upsert(product);
             }
         }
 
-        TempData["Toast"] = $"Order {id} status updated.";
+        TempData["Toast"] = "orderStatusUpdated";
     }
 }
