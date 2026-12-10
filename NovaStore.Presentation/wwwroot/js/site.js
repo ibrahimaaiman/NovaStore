@@ -317,6 +317,10 @@ shippingCalculatedMessage: "Shipping cost will be calculated based on your gover
 
         // Orders
         ordersIntro: "A little history of the things you picked.",
+        expectedShipDate: "Expected shipping date",
+        expectedDeliveryDate: "Expected delivery date",
+        cancelOrder: "Cancel order",
+        backToShop: "Back to shop",
         noOrdersYet: "No orders yet",
         noOrdersDescription: "When you place an order, it will show up here.",
         exploreShop: "Explore the shop",
@@ -747,6 +751,10 @@ shippingCalculatedMessage: "سيتم حساب تكلفة الشحن حسب ال�
 
         // Orders
         ordersIntro: "سجل بسيط بالمنتجات التي اخترتها.",
+        expectedShipDate: "تاريخ الشحن المتوقع",
+        expectedDeliveryDate: "تاريخ التوصيل المتوقع",
+        cancelOrder: "إلغاء الطلب",
+        backToShop: "العودة إلى المتجر",
         noOrdersYet: "لا توجد طلبات حتى الآن",
         noOrdersDescription: "عندما تقوم بإنشاء طلب، سيظهر هنا.",
         exploreShop: "استكشف المتجر",
