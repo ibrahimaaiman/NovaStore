@@ -61,6 +61,11 @@ categoryShoes: "Shoes",
 categorySmartphones: "Smartphones",
 categorySmartwatches: "Smartwatches",
 categorySports: "Sports and fitness",
+        orderStatusNew: "New",
+orderStatusProcessing: "Processing",
+orderStatusShipped: "Shipped",
+orderStatusDelivered: "Delivered",
+orderStatusCancelled: "Cancelled",
 
         // Home page
         heroEyebrow: "THE NEW STANDARD IN EVERYDAY",
@@ -102,6 +107,7 @@ categorySports: "Sports and fitness",
         coming: "coming.",
         newsletterDescription: "New drops, fresh inspiration, and a little something special.",
         sayHello: "Say hello",
+        
 
         // Product cards and details
         addFavorite: "Add to favorites",
@@ -465,6 +471,11 @@ categoryShoes: "أحذية",
 categorySmartphones: "هواتف ذكية",
 categorySmartwatches: "ساعات ذكية",
 categorySports: "رياضة ولياقة بدنية",
+        orderStatusNew: "طلب جديد",
+orderStatusProcessing: "قيد التجهيز",
+orderStatusShipped: "تم الشحن",
+orderStatusDelivered: "تم التوصيل",
+orderStatusCancelled: "ملغي",
 
         // Home page
         heroEyebrow: "المعيار الجديد للحياة اليومية",
