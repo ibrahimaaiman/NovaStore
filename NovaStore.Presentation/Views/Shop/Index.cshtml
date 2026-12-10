@@ -3,8 +3,28 @@
 @{
     ViewData["Title"] = "Shop collection";
     var categories = (List<string>)ViewBag.Categories;
-}
 
+    var categoryTranslationKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Accessories"] = "categoryAccessories",
+        ["Audio"] = "categoryAudio",
+        ["Beauty and personal care"] = "categoryBeauty",
+        ["Books"] = "categoryBooks",
+        ["Electronics"] = "categoryElectronics",
+        ["Fashion"] = "categoryFashion",
+        ["Fashion and clothing"] = "categoryFashionClothing",
+        ["Gaming accessories"] = "categoryGaming",
+        ["Headphones and audio"] = "categoryHeadphones",
+        ["Home & Furniture"] = "categoryHomeFurniture",
+        ["Home Appliances"] = "categoryHomeAppliances",
+        ["Kitchen products"] = "categoryKitchen",
+        ["Laptops and computers"] = "categoryLaptops",
+        ["Shoes"] = "categoryShoes",
+        ["Smartphones"] = "categorySmartphones",
+        ["Smartwatches"] = "categorySmartwatches",
+        ["Sports and fitness"] = "categorySports"
+    };
+}
 <section class="page-banner">
     <div class="container">
         <div class="eyebrow" data-i18n="shopBreadcrumb">HOME / SHOP</div>
