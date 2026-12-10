@@ -13,12 +13,21 @@ public class AdminController : Controller
 
     private readonly IStoreService _store;
     private readonly IUserService _users;
+    private readonly IOrderEmailService _orderEmailService;
+    private readonly ILogger<AdminController> _logger;
     private readonly IWebHostEnvironment _env;
 
-    public AdminController(IStoreService store, IUserService users, IWebHostEnvironment env)
+    public AdminController(
+        IStoreService store,
+        IUserService users,
+        IOrderEmailService orderEmailService,
+        ILogger<AdminController> logger,
+        IWebHostEnvironment env)
     {
         _store = store;
         _users = users;
+        _orderEmailService = orderEmailService;
+        _logger = logger;
         _env = env;
     }
 
@@ -180,44 +189,98 @@ public class AdminController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public IActionResult Status(string id, string status)
     {
-        if (new[] { "New", "Processing", "Shipped", "Delivered", "Cancelled" }.Contains(status))
+        if (new[] { "New", "Processing", "Shipped", "Cancelled" }.Contains(status))
         {
-            _store.UpdateStatus(id, status);
-
-            var allOrders = _store.Orders();
-            var targetOrder = allOrders.FirstOrDefault(o => o.Id == id);
-            if (targetOrder is not null)
-            {
-                var allProducts = _store.Products();
-                foreach (var orderItem in targetOrder.Items)
-                {
-                    var product = allProducts.FirstOrDefault(p =>
-                        p.Name.Equals(orderItem.Name, StringComparison.OrdinalIgnoreCase));
-
-                    if (product is not null)
-                    {
-                        var totalSold = allOrders
-                            .Where(o => !string.Equals(o.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
-                            .SelectMany(o => o.Items)
-                            .Where(i => string.Equals(i.Name, product.Name, StringComparison.OrdinalIgnoreCase))
-                            .Sum(i => i.Quantity);
-
-                        if (totalSold > 20)
-                        {
-                            product.Badge = "BEST SELLER";
-                            _store.Upsert(product);
-                        }
-                        else if (string.Equals(product.Badge?.Trim(), "BEST SELLER", StringComparison.OrdinalIgnoreCase))
-                        {
-                            product.Badge = "";
-                            _store.Upsert(product);
-                        }
-                    }
-                }
-            }
-
-            TempData["Toast"] = $"Order {id} status updated.";
+            SetOrderStatus(id, status);
         }
+
         return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkDelivered(string id)
+    {
+        var order = _store.Orders().FirstOrDefault(existingOrder => existingOrder.Id == id);
+        if (order is null)
+            return NotFound();
+
+        if (string.Equals(order.Status, "Delivered", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["Toast"] = $"Order {id} is already marked as delivered.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (string.Equals(order.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["Toast"] = "A cancelled order cannot be marked as delivered.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        SetOrderStatus(id, "Delivered");
+
+        if (string.IsNullOrWhiteSpace(order.Customer.Email))
+        {
+            _logger.LogWarning("Order {OrderId} was delivered but has no customer email address", id);
+            TempData["Toast"] = $"Order {id} was marked as delivered, but it has no customer email address.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        try
+        {
+            await _orderEmailService.SendDeliveryConfirmationAsync(order, order.Customer.Email);
+            TempData["Toast"] = $"Order {id} marked as delivered. Confirmation email sent.";
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "Could not send delivery confirmation for order {OrderId}", id);
+            TempData["Toast"] = $"Order {id} was marked as delivered, but the email could not be sent.";
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    private void SetOrderStatus(string id, string status)
+    {
+        _store.UpdateStatus(id, status);
+
+        var allOrders = _store.Orders();
+        var targetOrder = allOrders.FirstOrDefault(order => order.Id == id);
+        if (targetOrder is null)
+            return;
+
+        var allProducts = _store.Products();
+        foreach (var orderItem in targetOrder.Items)
+        {
+            var product = allProducts.FirstOrDefault(existingProduct =>
+                existingProduct.Name.Equals(orderItem.Name, StringComparison.OrdinalIgnoreCase));
+
+            if (product is null)
+                continue;
+
+            var totalSold = allOrders
+                .Where(order => !string.Equals(
+                    order.Status,
+                    "Cancelled",
+                    StringComparison.OrdinalIgnoreCase))
+                .SelectMany(order => order.Items)
+                .Where(item => string.Equals(
+                    item.Name,
+                    product.Name,
+                    StringComparison.OrdinalIgnoreCase))
+                .Sum(item => item.Quantity);
+
+            if (totalSold > 20)
+            {
+                product.Badge = "BEST SELLER";
+                _store.Upsert(product);
+            }
+            else if (string.Equals(product.Badge?.Trim(), "BEST SELLER", StringComparison.OrdinalIgnoreCase))
+            {
+                product.Badge = "";
+                _store.Upsert(product);
+            }
+        }
+
+        TempData["Toast"] = $"Order {id} status updated.";
     }
 }

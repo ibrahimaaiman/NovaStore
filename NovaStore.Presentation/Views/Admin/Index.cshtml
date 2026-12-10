@@ -298,21 +298,40 @@
                             </td>
 
                             <td>
-                                <form asp-action="Status" method="post" class="admin-status-form">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="id" value="@o.Id" />
+                                @if (string.Equals(o.Status, "Delivered", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="status-select status-delivered" data-order-status="@o.Status">@o.Status</span>
+                                }
+                                else
+                                {
+                                    <form asp-action="Status" method="post" class="admin-status-form">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@o.Id" />
 
-                                    <select name="status"
-                                            class="status-select status-@o.Status.ToLowerInvariant()"
-                                            onchange="this.form.submit()">
-                                        @foreach (var s in new[] { "New", "Processing", "Shipped", "Delivered", "Cancelled" })
-                                        {
-                                            <option value="@s" selected="@(s == o.Status)" data-order-status-option="@s">
-                                                @s
-                                            </option>
-                                        }
-                                    </select>
-                                </form>
+                                        <select name="status"
+                                                class="status-select status-@o.Status.ToLowerInvariant()"
+                                                onchange="this.form.submit()">
+                                            @foreach (var status in new[] { "New", "Processing", "Shipped", "Cancelled" })
+                                            {
+                                                <option value="@status" selected="@(status == o.Status)" data-order-status-option="@status">
+                                                    @status
+                                                </option>
+                                            }
+                                        </select>
+                                    </form>
+
+                                    @if (!string.Equals(o.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <form asp-action="MarkDelivered" method="post" class="delivery-confirm-form">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@o.Id" />
+                                            <button type="submit" class="btn btn-dark confirm-delivery-btn">
+                                                <span aria-hidden="true">✓</span>
+                                                <span data-i18n="confirmDelivery">Confirm delivery &amp; email customer</span>
+                                            </button>
+                                        </form>
+                                    }
+                                }
                             </td>
                         </tr>
                     }

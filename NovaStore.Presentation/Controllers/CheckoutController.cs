@@ -13,6 +13,8 @@ public class CheckoutController : Controller
     private readonly IStoreService _store;
     private readonly PaymentService _paymentService;
     private readonly IUserService _users;
+    private readonly IOrderEmailService _orderEmailService;
+    private readonly ILogger<CheckoutController> _logger;
 
     private const decimal FreeShippingThreshold = 1500m;
 
@@ -24,43 +26,47 @@ public class CheckoutController : Controller
             ["Giza"] = 50m,
             ["Qalyubia"] = 50m,
 
-            // Upper Egypt
-            ["Fayoum"] = 70m,
-            ["Beni Suef"] = 70m,
-            ["Minya"] = 70m,
-            ["Assiut"] = 70m,
-            ["Sohag"] = 70m,
-            ["Qena"] = 70m,
-            ["Luxor"] = 70m,
-            ["Aswan"] = 70m,
-            ["New Valley"] = 70m,
+            // Other governorates shown in the Upper Egypt shipping section
+            ["Alexandria"] = 70m,
+            ["Beheira"] = 70m,
+            ["Kafr El Sheikh"] = 70m,
+            ["Gharbia"] = 70m,
+            ["Monufia"] = 70m,
+            ["Dakahlia"] = 70m,
+            ["Damietta"] = 70m,
+            ["Sharqia"] = 70m,
+            ["Port Said"] = 70m,
+            ["Ismailia"] = 70m,
+            ["Suez"] = 70m,
+            ["North Sinai"] = 70m,
+            ["South Sinai"] = 70m,
+            ["Matrouh"] = 70m,
+            ["Red Sea"] = 70m,
 
-            // Delta, coastal and other governorates
-            ["Alexandria"] = 80m,
-            ["Beheira"] = 80m,
-            ["Kafr El Sheikh"] = 80m,
-            ["Gharbia"] = 80m,
-            ["Monufia"] = 80m,
-            ["Dakahlia"] = 80m,
-            ["Damietta"] = 80m,
-            ["Sharqia"] = 80m,
-            ["Port Said"] = 80m,
-            ["Ismailia"] = 80m,
-            ["Suez"] = 80m,
-            ["North Sinai"] = 80m,
-            ["South Sinai"] = 80m,
-            ["Matrouh"] = 80m,
-            ["Red Sea"] = 80m
+            // Upper Egypt governorates shown in the Other shipping section
+            ["Fayoum"] = 80m,
+            ["Beni Suef"] = 80m,
+            ["Minya"] = 80m,
+            ["Assiut"] = 80m,
+            ["Sohag"] = 80m,
+            ["Qena"] = 80m,
+            ["Luxor"] = 80m,
+            ["Aswan"] = 80m,
+            ["New Valley"] = 80m
         };
 
     public CheckoutController(
         IStoreService store,
         PaymentService paymentService,
-        IUserService users)
+        IUserService users,
+        IOrderEmailService orderEmailService,
+        ILogger<CheckoutController> logger)
     {
         _store = store;
         _paymentService = paymentService;
         _users = users;
+        _orderEmailService = orderEmailService;
+        _logger = logger;
     }
 
     public async Task<IActionResult> Index()
@@ -178,6 +184,29 @@ public class CheckoutController : Controller
         };
 
         _store.AddOrder(order);
+
+        if (!string.IsNullOrWhiteSpace(user.Email))
+        {
+            try
+            {
+                await _orderEmailService.SendConfirmationAsync(order, user.Email);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception,
+                    "Could not send confirmation email for order {OrderId} to customer {CustomerId}",
+                    order.Id,
+                    user.Id);
+                TempData["Toast"] =
+                    "Your order was placed, but we could not send the confirmation email.";
+            }
+        }
+        else
+        {
+            _logger.LogWarning(
+                "Could not send confirmation email for order {OrderId}: the customer has no email address",
+                order.Id);
+        }
 
         var allOrders = _store.Orders();
 

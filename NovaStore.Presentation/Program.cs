@@ -67,6 +67,7 @@ builder.Services.AddSingleton<JsonStoreRepository>();
 builder.Services.AddScoped<IStoreRepository, EfStoreRepository>();
 builder.Services.AddScoped<IStoreService, StoreService>();
 builder.Services.AddScoped<PaymentService>();
+builder.Services.AddScoped<IOrderEmailService, OrderEmailService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
