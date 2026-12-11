@@ -1,4 +1,3 @@
-
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using NovaStore.DataAccess.Models;
@@ -161,6 +160,10 @@ public class ShopController : Controller
         if (customer is null)
         {
             var destination = returnUrl ?? Url.Action(nameof(Details), new { id });
+            var loginUrl = Url.Action("Login", "Account", new { returnUrl = destination });
+
+            if (WantsJson())
+                return Json(new { requiresLogin = true, loginUrl });
 
             return RedirectToAction("Login", "Account", new
             {
@@ -168,7 +171,21 @@ public class ShopController : Controller
             });
         }
 
-        if (await _users.AddFavorite(customer.Id, id))
+        var added = await _users.AddFavorite(customer.Id, id);
+
+        if (WantsJson())
+        {
+            return Json(new
+            {
+                success = added,
+                isFavorite = added,
+                nextAction = added
+                    ? Url.Action(nameof(RemoveFavorite), "Shop")
+                    : Url.Action(nameof(AddFavorite), "Shop")
+            });
+        }
+
+        if (added)
             TempData["Toast"] = "Added to your favorites.";
         else
             TempData["Toast"] = "Could not add this product to favorites.";
@@ -185,9 +202,30 @@ public class ShopController : Controller
     {
         var customer = await CurrentCustomer();
         if (customer is null)
-            return RedirectToAction("Login", "Account");
+        {
+            var loginUrl = Url.Action("Login", "Account");
 
-        if (await _users.RemoveFavorite(customer.Id, id))
+            if (WantsJson())
+                return Json(new { requiresLogin = true, loginUrl });
+
+            return RedirectToAction("Login", "Account");
+        }
+
+        var removed = await _users.RemoveFavorite(customer.Id, id);
+
+        if (WantsJson())
+        {
+            return Json(new
+            {
+                success = removed,
+                isFavorite = !removed,
+                nextAction = removed
+                    ? Url.Action(nameof(AddFavorite), "Shop")
+                    : Url.Action(nameof(RemoveFavorite), "Shop")
+            });
+        }
+
+        if (removed)
             TempData["Toast"] = "Removed from your favorites.";
         else
             TempData["Toast"] = "Could not remove this product.";
@@ -197,4 +235,7 @@ public class ShopController : Controller
 
         return RedirectToAction(nameof(Favorites));
     }
+
+    private bool WantsJson() =>
+        Request.Headers["Accept"].ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase);
 }
