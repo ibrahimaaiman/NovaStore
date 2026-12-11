@@ -1674,3 +1674,106 @@ document.querySelectorAll('[data-close-panel]').forEach((btn) => {
         if (targetPanel) targetPanel.hidden = true;
     });
 });
+// ========================================
+// AJAX FAVORITES TOGGLE (NO PAGE RELOAD)
+// ========================================
+const showFavoriteToast = (message) => {
+    document.querySelectorAll('.toast').forEach((el) => el.remove());
+
+    const toastEl = document.createElement('div');
+    toastEl.className = 'toast';
+    toastEl.setAttribute('role', 'status');
+    toastEl.textContent = `✓ ${message}`;
+    document.body.appendChild(toastEl);
+
+    setTimeout(() => toastEl.remove(), 3500);
+};
+
+document.addEventListener('submit', async (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.classList.contains('favorite-form')) {
+        return;
+    }
+
+    event.preventDefault();
+
+    const button = form.querySelector('.favorite-btn');
+    if (button?.disabled) return;
+    if (button) button.disabled = true;
+
+    try {
+        const token = form.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '';
+        const response = await fetch(form.action, {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                'RequestVerificationToken': token
+            },
+            body: new URLSearchParams(new FormData(form))
+        });
+
+        if (!response.ok) {
+            form.submit();
+            return;
+        }
+
+        const result = await response.json();
+
+        if (result.requiresLogin && result.loginUrl) {
+            window.location.href = result.loginUrl;
+            return;
+        }
+
+        if (!result.success) return;
+
+        const isFavorite = Boolean(result.isFavorite);
+        const productId = form.querySelector('input[name="id"]')?.value;
+
+        // If on Favorites page and removed, smoothly remove the card
+        if (!isFavorite && window.location.pathname.toLowerCase().includes('/shop/favorites')) {
+            const card = form.closest('.product-card');
+            const grid = card?.parentElement;
+            card?.remove();
+
+            if (grid && grid.querySelectorAll('.product-card').length === 0) {
+                window.location.reload();
+                return;
+            }
+        } else {
+            const targetForms = productId
+                ? [...document.querySelectorAll(`.favorite-form input[name="id"][value="${productId}"]`)]
+                    .map((input) => input.closest('form'))
+                    .filter(Boolean)
+                : [form];
+
+            targetForms.forEach((targetForm) => {
+                if (result.nextAction) {
+                    targetForm.action = result.nextAction;
+                }
+
+                const targetBtn = targetForm.querySelector('.favorite-btn');
+                if (targetBtn) {
+                    targetBtn.classList.toggle('is-favorite', isFavorite);
+                    const key = isFavorite ? 'removeFavorite' : 'addFavorite';
+                    const label = translate(key);
+
+                    targetBtn.dataset.i18nTitle = key;
+                    targetBtn.dataset.i18nAriaLabel = key;
+                    targetBtn.title = label;
+                    targetBtn.setAttribute('aria-label', label);
+                }
+            });
+        }
+
+        const toastMessage = isFavorite
+            ? (currentLanguage() === 'ar' ? 'تمت الإضافة إلى المفضلة.' : 'Added to your favorites.')
+            : (currentLanguage() === 'ar' ? 'تمت الإزالة من المفضلة.' : 'Removed from your favorites.');
+
+        showFavoriteToast(toastMessage);
+    } catch {
+        form.submit();
+    } finally {
+        if (button) button.disabled = false;
+    }
+});
